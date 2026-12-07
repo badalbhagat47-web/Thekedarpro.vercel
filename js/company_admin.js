@@ -1571,33 +1571,45 @@ const CompanyAdminModule = {
 
     return `
       <div class="space-y-6">
-        <div class="flex justify-between items-center">
+        <div class="flex flex-wrap justify-between items-center gap-3">
           <div>
-            <h2 class="text-2xl font-black text-slate-900 brand-font tracking-wide">One-Time Registration Codes</h2>
-            <p class="text-xs text-slate-500">Unique codes generated when a worker account is created by Company Admin.</p>
+            <h2 class="text-2xl font-black text-slate-900 dark:text-white brand-font tracking-wide">One-Time Registration Codes</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Unique codes generated when a worker account is created by Company Admin.</p>
           </div>
-          <button onclick="appController.openCreateProfileModal()" class="px-4 py-2.5 bg-amber-500 font-black text-slate-950 rounded-xl text-xs">+ Create Worker & Code</button>
+          <button onclick="appController.openCreateProfileModal()" class="px-4 py-2.5 bg-amber-500 font-black text-slate-950 rounded-xl text-xs min-h-[42px]">+ Create Worker &amp; Code</button>
         </div>
 
-        <div class="glass-card p-6 rounded-3xl shadow-sm">
-          <table class="w-full custom-table text-left">
-            <thead>
-              <tr>
-                <th>Registration Code</th>
-                <th>Assigned Worker</th>
-                <th>Status</th>
-                <th>Created Date</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${codes.map(c => `
+        <div class="glass-card card-3d p-4 sm:p-6 rounded-3xl shadow-sm">
+          <div class="mobile-only-view flex-col gap-3">
+            ${codes.length === 0 ? `<div class="text-center py-6 text-slate-400 text-xs">No registration codes found.</div>` : codes.map(c => `
+              <div class="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 space-y-1.5">
+                <div class="flex justify-between items-center">
+                  <span class="font-mono font-black text-amber-600 dark:text-amber-400 text-sm">${window.escapeHtml(c.code)}</span>
+                  <span class="px-2 py-0.5 rounded-lg text-[10px] font-black ${c.status === 'USED' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'}">${window.escapeHtml(c.status)}</span>
+                </div>
+                <div class="text-xs font-bold text-slate-900 dark:text-white">${window.escapeHtml(c.usedByName || 'Employment Profile')}</div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="desktop-only-view overflow-x-auto">
+            <table class="w-full custom-table text-left">
+              <thead>
                 <tr>
-                  <td class="font-mono font-black text-amber-600 dark:text-amber-400 text-sm">${c.code}</td>
-                  <td class="font-bold text-slate-900 dark:text-white">${c.usedByName || 'Employment Profile'}</td>
-                  <td>
-                    <span class="px-2.5 py-1 rounded-lg text-xs font-black ${c.status === 'USED' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'}">
-                      ${c.status}
-                    </span>
+                  <th>Registration Code</th>
+                  <th>Assigned Worker</th>
+                  <th>Status</th>
+                  <th>Created Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${codes.map(c => `
+                  <tr>
+                    <td class="font-mono font-black text-amber-600 dark:text-amber-400 text-sm">${window.escapeHtml(c.code)}</td>
+                    <td class="font-bold text-slate-900 dark:text-white">${window.escapeHtml(c.usedByName || 'Employment Profile')}</td>
+                    <td>
+                      <span class="px-2.5 py-1 rounded-lg text-xs font-black ${c.status === 'USED' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'}">
+                        ${window.escapeHtml(c.status)}
+                      </span>
                   </td>
                   <td class="text-xs text-slate-600 dark:text-slate-400 font-mono">${c.createdAt ? c.createdAt.substring(0, 10) : '2026-01-01'}</td>
                 </tr>

@@ -137,6 +137,12 @@ class handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _session_cookie_header(self, token: str, max_age: int) -> str:
+        flags = "HttpOnly; Path=/; SameSite=Lax"
+        if os.environ.get("VERCEL") or os.environ.get("APP_ENV") == "production":
+            flags += "; Secure"
+        return f"{SESSION_COOKIE_NAME}={token}; Max-Age={max_age}; {flags}"
+
     def _require_auth(self, required_permission: Optional[str] = None) -> Optional[Dict[str, Any]]:
         token = extract_token_from_headers(self.headers)
         claims = verify_session_token(token) if token else None
@@ -164,11 +170,17 @@ class handler(BaseHTTPRequestHandler):
         db = get_db()
 
         if path == "/api/health":
+            with db.connect() as conn:
+                user_cnt = conn.execute("SELECT COUNT(*) FROM users WHERE deleted_at IS NULL").fetchone()[0]
+            supa_ok = bool(os.environ.get("SUPABASE_URL") and os.environ.get("SUPABASE_SERVICE_ROLE_KEY"))
             self.send_json({
                 "status": "ok",
                 "platform": "vercel" if os.environ.get("VERCEL") else "local",
                 "db": "sqlite3_relational",
                 "healthy": db.ping(),
+                "hasUsers": bool(user_cnt > 0),
+                "supabaseConfigured": supa_ok,
+                "ephemeralWarning": bool(os.environ.get("VERCEL") and not supa_ok),
             })
             return
 
@@ -380,13 +392,10 @@ class handler(BaseHTTPRequestHandler):
                 company_id=None if result["role"] == "SUPER_ADMIN" else result["companyId"],
                 actor_user_id=result["uid"], actor_role=result["role"], ip_address=ip,
             )
-            cookie_flags = "HttpOnly; Path=/; SameSite=Lax"
-            if os.environ.get("VERCEL") or os.environ.get("APP_ENV") == "production":
-                cookie_flags += "; Secure"
             self.send_json(
                 {"success": True, "user": result, "token": token},
                 status=200,
-                extra_headers={"Set-Cookie": f"{SESSION_COOKIE_NAME}={token}; Max-Age={SESSION_TTL_SECONDS}; {cookie_flags}"},
+                extra_headers={"Set-Cookie": self._session_cookie_header(token, SESSION_TTL_SECONDS)},
             )
             return
 
@@ -395,7 +404,7 @@ class handler(BaseHTTPRequestHandler):
             self.send_json(
                 {"success": True},
                 status=200,
-                extra_headers={"Set-Cookie": f"{SESSION_COOKIE_NAME}=; Max-Age=0; HttpOnly; Path=/; SameSite=Lax"},
+                extra_headers={"Set-Cookie": self._session_cookie_header("", 0)},
             )
             return
 
@@ -421,7 +430,7 @@ class handler(BaseHTTPRequestHandler):
             self.send_json(
                 {"success": True, "message": msg, "user": claims},
                 status=200,
-                extra_headers={"Set-Cookie": f"{SESSION_COOKIE_NAME}={new_token}; Max-Age={SESSION_TTL_SECONDS}; HttpOnly; Path=/; SameSite=Lax"},
+                extra_headers={"Set-Cookie": self._session_cookie_header(new_token, SESSION_TTL_SECONDS)},
             )
             return
 

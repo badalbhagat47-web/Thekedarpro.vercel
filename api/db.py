@@ -1028,6 +1028,8 @@ class Database:
                         break
 
             if not matched_user:
+                if len(candidates) == 0:
+                    return False, "No user accounts exist in this server database yet. Configure Supabase PostgreSQL / SUPER_ADMIN env vars or register a Company Account first."
                 return False, "Invalid credentials. Please check your login ID or password."
 
             if not verify_password(password, matched_user["password_hash"]):

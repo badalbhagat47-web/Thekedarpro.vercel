@@ -730,6 +730,28 @@ def _build_mime_message(
     return outer.as_bytes()
 
 
+def _send_via_gmail_smtp(
+    cfg: Dict[str, str],
+    to_email: str,
+    subject: str,
+    html_body: str,
+    attachment: Optional[Tuple[str, bytes, str]] = None,
+) -> Tuple[bool, Optional[str]]:
+    sender = cfg.get("smtp_from") or cfg.get("gmail_user") or ""
+    raw_mime = _build_mime_message(sender, to_email, subject, html_body, attachment=attachment)
+    ctx = ssl.create_default_context()
+    try:
+        with smtplib.SMTP(cfg.get("smtp_host") or "smtp.gmail.com", 587, timeout=12) as server:
+            server.ehlo()
+            server.starttls(context=ctx)
+            server.ehlo()
+            server.login(cfg["gmail_user"], cfg["gmail_pass"])
+            server.sendmail(sender, [to_email], raw_mime)
+        return True, None
+    except Exception as ex:
+        return False, type(ex).__name__
+
+
 def send_email_via_integration(
     db,
     company_id: Optional[str],
@@ -745,6 +767,7 @@ def send_email_via_integration(
         return 400, {"success": False, "error": clean_email}
 
     att_name = attachment[0] if attachment else None
+    last_provider_err = None
 
     # Priority 1: Official Gmail API via Google OAuth 2.0
     token, acct_email, oauth_err = get_valid_gmail_access_token(db, company_id)
@@ -771,7 +794,7 @@ def send_email_via_integration(
         )
         return 502, {"success": False, "configured": True, "logId": log_id, "error": err or "Gmail API send failed."}
 
-    # Priority 2: Official HTTP Email Providers (Resend / Brevo) if configured
+    # Priority 2: Official HTTP Email Providers (Resend / Brevo) + Gmail SMTP Fallback
     cfg = get_email_otp_config()
     if cfg["resend"]:
         payload: Dict[str, Any] = {
@@ -790,8 +813,10 @@ def send_email_via_integration(
         if not err and st in (200, 201):
             log_id = db.log_email_dispatch(company_id, clean_email, template_type, subject, "resend", "SENT", provider_message_id=body.get("id"), attachment_name=att_name, entity_ref=entity_ref)
             return 200, {"success": True, "provider": "resend", "logId": log_id, "messageId": body.get("id")}
-        log_id = db.log_email_dispatch(company_id, clean_email, template_type, subject, "resend", "FAILED", attachment_name=att_name, entity_ref=entity_ref, last_error=err or f"HTTP {st}")
-        return 502, {"success": False, "configured": True, "logId": log_id, "error": err or "Resend API failed."}
+        last_provider_err = err or f"HTTP {st}"
+        if not cfg["brevo"] and not (cfg["gmail_user"] and cfg["gmail_pass"]):
+            log_id = db.log_email_dispatch(company_id, clean_email, template_type, subject, "resend", "FAILED", attachment_name=att_name, entity_ref=entity_ref, last_error=last_provider_err)
+            return 502, {"success": False, "configured": True, "logId": log_id, "error": err or "Resend API failed."}
 
     if cfg["brevo"]:
         payload_b: Dict[str, Any] = {
@@ -809,10 +834,21 @@ def send_email_via_integration(
         if not err and st in (200, 201):
             log_id = db.log_email_dispatch(company_id, clean_email, template_type, subject, "brevo", "SENT", provider_message_id=body.get("messageId"), attachment_name=att_name, entity_ref=entity_ref)
             return 200, {"success": True, "provider": "brevo", "logId": log_id, "messageId": body.get("messageId")}
-        log_id = db.log_email_dispatch(company_id, clean_email, template_type, subject, "brevo", "FAILED", attachment_name=att_name, entity_ref=entity_ref, last_error=err or f"HTTP {st}")
-        return 502, {"success": False, "configured": True, "logId": log_id, "error": err or "Brevo API failed."}
+        last_provider_err = err or f"HTTP {st}"
+        if not (cfg["gmail_user"] and cfg["gmail_pass"]):
+            log_id = db.log_email_dispatch(company_id, clean_email, template_type, subject, "brevo", "FAILED", attachment_name=att_name, entity_ref=entity_ref, last_error=last_provider_err)
+            return 502, {"success": False, "configured": True, "logId": log_id, "error": err or "Brevo API failed."}
 
-    err_final = oauth_err or "Email service is NOT CONFIGURED. Connect Gmail OAuth 2.0 or set RESEND_API_KEY / BREVO_API_KEY."
+    if cfg["gmail_user"] and cfg["gmail_pass"]:
+        ok_smtp, smtp_err = _send_via_gmail_smtp(cfg, clean_email, subject, html_body, attachment=attachment)
+        if ok_smtp:
+            db.update_integration_status("EMAIL_OTP", "gmail_smtp", "CONNECTED", verified_ok=True, account_label=cfg["gmail_user"])
+            log_id = db.log_email_dispatch(company_id, clean_email, template_type, subject, "gmail_smtp", "SENT", attachment_name=att_name, entity_ref=entity_ref)
+            return 200, {"success": True, "provider": "gmail_smtp", "logId": log_id}
+        log_id = db.log_email_dispatch(company_id, clean_email, template_type, subject, "gmail_smtp", "FAILED", attachment_name=att_name, entity_ref=entity_ref, last_error=smtp_err)
+        return 502, {"success": False, "configured": True, "logId": log_id, "error": f"SMTP delivery failed ({smtp_err})."}
+
+    err_final = last_provider_err or oauth_err or "Email service is NOT CONFIGURED. Connect Gmail OAuth 2.0 or set RESEND_API_KEY / BREVO_API_KEY."
     log_id = db.log_email_dispatch(company_id, clean_email, template_type, subject, "gmail_oauth2", "NOT_CONFIGURED", attachment_name=att_name, entity_ref=entity_ref, last_error=err_final)
     return 503, {"success": False, "configured": False, "status": "NOT_CONFIGURED", "logId": log_id, "error": err_final}
 
@@ -844,35 +880,11 @@ def get_email_otp_config() -> Dict[str, str]:
 
 def _dispatch_email_otp(db, to_email: str, otp_code: str) -> Tuple[bool, str]:
     tpl = render_otp_email(otp_code)
-    # Use Gmail OAuth / Resend / Brevo first
     st, res = send_email_via_integration(db, None, to_email, tpl["subject"], tpl["html"], template_type="otp_verification")
     if st == 200 and res.get("success"):
         db.update_integration_status("EMAIL_OTP", res.get("provider", "gmail_oauth2"), "CONNECTED", verified_ok=True)
         return True, "SENT"
-
-    cfg = get_email_otp_config()
-    if cfg["gmail_user"] and cfg["gmail_pass"]:
-        msg = MIMEMultipart("alternative")
-        msg["Subject"] = tpl["subject"]
-        msg["From"] = f"THEKEDAR Verification <{cfg['smtp_from']}>"
-        msg["To"] = to_email
-        msg.attach(MIMEText(tpl["html"], "html"))
-        ctx = ssl.create_default_context()
-        try:
-            with smtplib.SMTP(cfg["smtp_host"], 587, timeout=12) as server:
-                server.ehlo()
-                server.starttls(context=ctx)
-                server.ehlo()
-                server.login(cfg["gmail_user"], cfg["gmail_pass"])
-                server.sendmail(cfg["smtp_from"], [to_email], msg.as_string())
-            db.update_integration_status("EMAIL_OTP", "gmail_smtp", "CONNECTED", verified_ok=True)
-            db.log_email_dispatch(None, to_email, "otp_verification", tpl["subject"], "gmail_smtp", "SENT")
-            return True, "SENT"
-        except Exception as ex:
-            db.update_integration_status("EMAIL_OTP", "gmail_smtp", "ERROR", error_msg=type(ex).__name__)
-            return False, "SMTP delivery failed."
-
-    db.update_integration_status("EMAIL_OTP", "UNASSIGNED", "NOT_CONFIGURED", error_msg=res.get("error"))
+    db.update_integration_status("EMAIL_OTP", res.get("provider") or "UNASSIGNED", "NOT_CONFIGURED" if st == 503 else "ERROR", error_msg=res.get("error"))
     return False, res.get("error") or "Email OTP service is NOT CONFIGURED on the server."
 
 

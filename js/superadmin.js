@@ -613,7 +613,7 @@ const SuperAdminModule = {
         <!-- WORKERS SUMMARY TABLE -->
         <div class="space-y-2">
           <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Registered Workers (${workers.length})</h4>
-          <div class="max-h-48 overflow-y-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+          <div class="max-h-48 overflow-x-auto overflow-y-auto border border-slate-200 dark:border-slate-800 rounded-xl">
             <table class="w-full text-xs text-left">
               <thead class="bg-slate-50 dark:bg-slate-950 text-slate-500">
                 <tr>
