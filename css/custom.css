@@ -2,7 +2,6 @@
    THEKEDAR PRO — Premium Navy Blue + Electric Blue 3D Responsive Design System
    Shared CSS Variables, Layered Surfaces, Subtle 3D Elevation & Print Support
    ============================================================================ */
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 :root {
   --bg-app: #f1f5fb;
@@ -42,20 +41,21 @@ html.dark {
   --shadow-hero-3d: 0 22px 44px -16px rgba(2, 8, 20, 0.8), inset 0 1px 0 rgba(56, 189, 248, 0.25);
 }
 
-body {
+html, body {
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background-color: var(--bg-app);
-  color: var(--text-primary);
+  background-color: var(--bg-app) !important;
+  color: var(--text-primary) !important;
   -webkit-tap-highlight-color: transparent;
   transition: background-color var(--transition-ui), color var(--transition-ui);
 }
 
+html.dark,
 html.dark body {
-  background-color: var(--bg-app);
+  background-color: var(--bg-app) !important;
   background-image:
-    radial-gradient(circle at 12% 10%, rgba(20, 125, 255, 0.11), transparent 38%),
-    radial-gradient(circle at 88% 85%, rgba(56, 189, 248, 0.08), transparent 40%);
-  color: var(--text-primary);
+    radial-gradient(circle at 12% 10%, rgba(20, 125, 255, 0.14), transparent 38%),
+    radial-gradient(circle at 88% 85%, rgba(56, 189, 248, 0.10), transparent 40%) !important;
+  color: var(--text-primary) !important;
 }
 
 .brand-font {
@@ -99,11 +99,11 @@ html.dark body {
 .glass-card,
 .card-3d,
 .option-card-3d {
-  background: var(--bg-surface);
+  background: var(--bg-surface) !important;
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-card-3d);
   border-radius: 1.15rem;
-  color: var(--text-primary);
+  color: var(--text-primary) !important;
   transition: transform var(--transition-ui), border-color var(--transition-ui), box-shadow var(--transition-ui), background-color var(--transition-ui);
 }
 

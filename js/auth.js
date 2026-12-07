@@ -13,7 +13,7 @@ const AuthModule = {
         </div>
 
         <!-- MAIN DUAL-PANEL LOGIN CONTAINER CARD -->
-        <div class="max-w-xl mx-auto glass-card dark:glass-card-dark card-3d p-6 sm:p-8 rounded-3xl shadow-2xl space-y-6 border border-slate-200 dark:border-cyan-400/20 transition-all">
+        <div class="max-w-xl mx-auto glass-card card-3d p-6 sm:p-8 rounded-3xl shadow-2xl space-y-6 border border-slate-200 dark:border-cyan-400/20 transition-all">
           
           <!-- TAB SWITCHER HEADER (COMPANY vs WORKER) -->
           <div class="p-1.5 bg-slate-100 dark:bg-slate-900/90 rounded-2xl flex items-center justify-between border border-slate-200 dark:border-slate-800 shadow-inner">
