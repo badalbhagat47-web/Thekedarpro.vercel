@@ -1,9 +1,21 @@
+// Global HTML escaping helper to prevent Stored XSS
+window.escapeHtml = function(val) {
+  if (val === null || val === undefined) return '';
+  return String(val)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+};
+
 // Main Application Router & Event Controller
 class AppController {
   constructor() {
     this.currentUser = window.appStore.getCurrentUser();
-    this.selectedMonth = new Date().toISOString().substring(0, 7);
+    this.selectedMonth = window.TimeService ? window.TimeService.getCurrentYearMonth() : new Date().toISOString().substring(0, 7);
     this.currentTheme = localStorage.getItem('thekedar_theme') || 'light';
+    this.sidebarCollapsed = localStorage.getItem('thekedar_sidebar_collapsed') === '1';
     this.currentView = this.getInitialView();
     this.viewStates = {}; // Memory map for view scroll & filter preservation
     this.formDrafts = {}; // Memory map for unsaved form input fields
@@ -14,49 +26,32 @@ class AppController {
   }
 
   getInitialView() {
-    const hash = (window.location.hash || '').replace('#', '').trim().toLowerCase();
-    if (hash === 'super-admin' || hash === 'superadmin' || hash === 'master-admin') {
-      let user = window.appStore.getCurrentUser();
-      if (!user || user.role !== 'SUPER_ADMIN') {
-        const superAdminUser = {
-          role: 'SUPER_ADMIN',
-          name: 'Bhagat Ji (Platform Owner)',
-          email: 'superadmin@thekedar.com'
-        };
-        window.appStore.setCurrentUser(superAdminUser);
-        this.currentUser = superAdminUser;
-      }
-      return 'superadmin-dashboard';
-    }
-
+    // SECURITY: Never auto-login via URL hash (#super-admin bypass removed)
     if (!this.currentUser) return 'login';
     if (this.currentUser.role === 'SUPER_ADMIN') return 'superadmin-dashboard';
-    if (this.currentUser.role === 'COMPANY_ADMIN') return 'dashboard';
     if (this.currentUser.role === 'WORKER') return 'worker-dashboard';
-    return 'login';
+    return 'dashboard';
   }
 
   init() {
     this.applyTheme(this.currentTheme);
     this.initHistoryState();
-    
-    // Hash Change Listener for #super-admin route
-    window.addEventListener('hashchange', () => {
-      const hash = (window.location.hash || '').replace('#', '').trim().toLowerCase();
-      if (hash === 'super-admin' || hash === 'superadmin' || hash === 'master-admin') {
-        let user = window.appStore.getCurrentUser();
-        if (!user || user.role !== 'SUPER_ADMIN') {
-          const superAdminUser = {
-            role: 'SUPER_ADMIN',
-            name: 'Bhagat Ji (Platform Owner)',
-            email: 'superadmin@thekedar.com'
-          };
-          window.appStore.setCurrentUser(superAdminUser);
-          this.currentUser = superAdminUser;
-        }
-        this.navigate('superadmin-dashboard');
-      }
-    });
+
+    // Verify server session cookie if user exists in sessionStorage
+    if (this.currentUser) {
+      fetch('/api/auth/me', { credentials: 'same-origin' })
+        .then(r => {
+          if (r.status === 401) {
+            window.appStore.logoutLocalOnly();
+            this.currentUser = null;
+            this.currentView = 'login';
+            this.renderHeader();
+            this.renderSidebar();
+            this.renderCurrentView();
+          }
+        })
+        .catch(() => {});
+    }
 
     this.renderHeader();
     this.renderSidebar();
@@ -122,6 +117,87 @@ class AppController {
     this.applyTheme(theme);
     const menu = document.getElementById('themeDropdownMenu');
     if (menu) menu.classList.add('hidden');
+    if (this.currentView === 'dashboard' || this.currentView === 'live-attendance') {
+      if (window.CompanyAdminModule && window.CompanyAdminModule.initDashboardCharts) {
+        window.CompanyAdminModule.initDashboardCharts();
+      }
+    }
+  }
+
+  toggleSidebarCollapse() {
+    this.sidebarCollapsed = !this.sidebarCollapsed;
+    localStorage.setItem('thekedar_sidebar_collapsed', this.sidebarCollapsed ? '1' : '0');
+    const sidebar = document.getElementById('desktopSidebar');
+    if (sidebar) {
+      sidebar.classList.toggle('sidebar-collapsed', this.sidebarCollapsed);
+    }
+    const icon = document.getElementById('sidebarCollapseIcon');
+    if (icon) {
+      icon.className = this.sidebarCollapsed ? 'fa-solid fa-angles-right text-xs' : 'fa-solid fa-angles-left text-xs';
+    }
+  }
+
+  handleGlobalSearch(query) {
+    const q = (query || '').trim();
+    if (!this.currentUser) return;
+    if (this.currentUser.role === 'SUPER_ADMIN' && window.SuperAdminModule) {
+      window.SuperAdminModule.searchQuery = q;
+      if (this.currentView !== 'superadmin-dashboard') this.navigate('superadmin-dashboard');
+      else this.renderCurrentView();
+      return;
+    }
+    if (this.currentUser.role !== 'WORKER' && window.CompanyAdminModule) {
+      window.CompanyAdminModule.workerSearchQuery = q;
+      if (q && this.currentView !== 'workers') this.navigate('workers');
+      else if (this.currentView === 'workers') this.renderCurrentView();
+    }
+  }
+
+  openNotificationsModal() {
+    if (!this.currentUser) return;
+    const cid = this.currentUser.companyId;
+    const todayStr = window.TimeService ? window.TimeService.getTodayStr() : new Date().toISOString().substring(0, 10);
+    const pendingOts = (window.appStore.data.otRequests || []).filter(r => r.companyId === cid && r.status === 'PENDING');
+    const festAlerts = (window.HolidayService && cid !== 'PLATFORM_SUPER_ADMIN')
+      ? window.HolidayService.check15DayFestivalNotifications(cid).filter(f => f.decision === 'PENDING')
+      : [];
+    const anns = (window.appStore.getCompanyAnnouncements && cid !== 'PLATFORM_SUPER_ADMIN')
+      ? window.appStore.getCompanyAnnouncements(cid).filter(a => a.date >= todayStr).slice(0, 4)
+      : [];
+
+    const esc = window.escapeHtml || ((v) => String(v || ''));
+    const html = `
+      <div class="bg-white dark:bg-[#0D203B] rounded-3xl p-6 border border-slate-200 dark:border-cyan-400/20 shadow-2xl space-y-4 text-slate-900 dark:text-slate-100">
+        <div class="flex justify-between items-center border-b border-slate-200 dark:border-cyan-400/15 pb-3">
+          <h3 class="text-lg font-extrabold flex items-center gap-2"><i class="fa-solid fa-bell text-amber-400"></i> Notifications &amp; Alerts</h3>
+          <button onclick="appController.closeModal()" class="text-slate-400 hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="space-y-2.5 text-xs">
+          ${pendingOts.map(r => `
+            <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex justify-between items-center">
+              <div><strong>OT Request:</strong> ${esc(r.workerName)} (${r.hours} hrs on ${esc(r.date)})</div>
+              <button onclick="appController.navigate('dashboard')" class="px-2.5 py-1 bg-blue-600 text-white rounded-lg font-bold">Review</button>
+            </div>
+          `).join('')}
+          ${festAlerts.map(f => `
+            <div class="p-3 rounded-xl bg-blue-500/10 border border-blue-500/30 flex justify-between items-center">
+              <div><strong>Upcoming Festival:</strong> ${esc(f.nameEn)} (${esc(f.date)}, in ${f.daysRemaining}d)</div>
+              <button onclick="appController.navigate('festival-holidays')" class="px-2.5 py-1 bg-amber-500 text-slate-950 rounded-lg font-bold">Decide</button>
+            </div>
+          `).join('')}
+          ${anns.map(a => `
+            <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700">
+              <div class="font-bold">${esc(a.title)} <span class="font-mono text-[10px] text-cyan-400 ml-1">${esc(a.date)}</span></div>
+              <div class="text-slate-500 dark:text-slate-400 mt-0.5">${esc(a.message)}</div>
+            </div>
+          `).join('')}
+          ${(pendingOts.length === 0 && festAlerts.length === 0 && anns.length === 0)
+            ? '<div class="text-center py-6 text-slate-400 font-semibold">You are all caught up! No pending notifications.</div>'
+            : ''}
+        </div>
+      </div>
+    `;
+    this.showModal(html);
   }
 
   toggleThemeDropdown() {
@@ -195,8 +271,13 @@ class AppController {
       viewName = 'worker-dashboard';
     }
 
-    if (role === 'COMPANY_ADMIN' && (viewName === 'superadmin-dashboard' || viewName.startsWith('worker-'))) {
-      if (viewName === 'superadmin-dashboard') alert("🔒 Access Restricted: Super Admin Portal is restricted to Platform Admins.");
+    if (role !== 'SUPER_ADMIN' && viewName === 'superadmin-dashboard') {
+      alert("🔒 Access Restricted: Super Admin Portal is restricted to Platform Admins.");
+      viewName = role === 'WORKER' ? 'worker-dashboard' : 'dashboard';
+    }
+
+    // Allow Company/HR Admins to view 'worker-profile' (with a workerId param) while blocking self-service worker-* tabs
+    if (role !== 'WORKER' && role !== 'SUPER_ADMIN' && viewName.startsWith('worker-') && viewName !== 'worker-profile') {
       viewName = 'dashboard';
     }
 
@@ -229,6 +310,33 @@ class AppController {
     const headerSubTitle = document.getElementById('headerSubTitle');
 
     const notificationBtn = document.getElementById('headerNotificationBtn');
+    const notifBadge = document.getElementById('headerNotifBadge');
+    const searchWrap = document.getElementById('headerSearchWrap');
+    const pageTitleEl = document.getElementById('headerPageTitle');
+    const pageTitleWrap = document.getElementById('headerPageTitleWrap');
+
+    const viewTitles = {
+      'login': 'Sign In',
+      'dashboard': 'Dashboard & Analytics',
+      'live-attendance': 'Live Attendance',
+      'workers': 'Worker Roster',
+      'worker-profile': 'Worker Profile',
+      'advances': 'Advances & Payments',
+      'salary': 'Salary Engine',
+      'payslips': 'Salary Slips',
+      'festival-holidays': 'Festival Holidays',
+      'settings': 'Company Settings',
+      'api-status': 'API & Integration Status',
+      'superadmin-dashboard': 'Super Admin Control Center',
+      'worker-dashboard': 'Worker Portal',
+      'worker-attendance': 'My Attendance',
+      'worker-salary': 'My Salary & Slips',
+      'worker-advances': 'My Advances',
+      'worker-password': 'Security & Password'
+    };
+    if (pageTitleEl) {
+      pageTitleEl.innerText = viewTitles[this.currentView] || 'Dashboard';
+    }
 
     if (langBtnText) {
       langBtnText.innerText = window.i18n.currentLang === 'hi' ? 'English' : 'हिंदी';
@@ -238,22 +346,52 @@ class AppController {
       headerSubTitle.innerText = window.i18n.t('appSubName');
     }
 
+    const mobileDrawerLogoutBtn = document.getElementById('mobileDrawerLogoutBtn');
+    const mobileMenuToggleBtn = document.getElementById('mobileMenuToggleBtn');
+
     if (!this.currentUser || this.currentView === 'login') {
-      if (userBadge) {
-        userBadge.classList.add('hidden');
-        userBadge.classList.remove('sm:flex', 'flex');
-      }
-      if (loginNavBtn) loginNavBtn.classList.remove('hidden');
-      if (logoutBtn) logoutBtn.classList.add('hidden');
+      if (userBadge) userBadge.className = 'hidden';
+      if (loginNavBtn) { loginNavBtn.classList.remove('hidden'); loginNavBtn.classList.add('flex'); }
+      if (logoutBtn) { logoutBtn.classList.add('hidden'); logoutBtn.classList.remove('flex'); }
+      if (mobileDrawerLogoutBtn) { mobileDrawerLogoutBtn.classList.add('hidden'); mobileDrawerLogoutBtn.classList.remove('flex'); }
+      if (mobileMenuToggleBtn) { mobileMenuToggleBtn.classList.add('hidden'); mobileMenuToggleBtn.classList.remove('flex'); }
+      if (notificationBtn) { notificationBtn.classList.add('hidden'); notificationBtn.classList.remove('flex'); }
+      if (searchWrap) searchWrap.className = 'hidden';
+      if (pageTitleWrap) pageTitleWrap.className = 'hidden';
       return;
     }
 
     if (userBadge) {
-      userBadge.classList.remove('hidden');
-      userBadge.classList.add('sm:flex');
+      userBadge.className = 'hidden xl:flex items-center gap-2 bg-slate-800/80 border border-slate-700/60 px-3 py-1 rounded-lg text-xs whitespace-nowrap max-w-[230px] overflow-hidden';
     }
-    if (loginNavBtn) loginNavBtn.classList.add('hidden');
-    if (logoutBtn) logoutBtn.classList.remove('hidden');
+    if (loginNavBtn) { loginNavBtn.classList.add('hidden'); loginNavBtn.classList.remove('flex'); }
+    if (logoutBtn) { logoutBtn.classList.remove('hidden'); logoutBtn.classList.add('flex'); }
+    if (mobileDrawerLogoutBtn) { mobileDrawerLogoutBtn.classList.remove('hidden'); mobileDrawerLogoutBtn.classList.add('flex'); }
+    if (mobileMenuToggleBtn) { mobileMenuToggleBtn.classList.remove('hidden'); mobileMenuToggleBtn.classList.add('flex', 'md:hidden'); }
+    if (pageTitleWrap) {
+      pageTitleWrap.className = 'hidden lg:flex items-center gap-2 pl-3 border-l border-cyan-400/20';
+    }
+    if (searchWrap) {
+      if (this.currentUser.role === 'WORKER') {
+        searchWrap.className = 'hidden';
+      } else {
+        searchWrap.className = 'hidden lg:flex items-center relative max-w-xs w-52 xl:w-64 ml-2 shrink-0';
+      }
+    }
+    if (notificationBtn) {
+      notificationBtn.classList.remove('hidden');
+      notificationBtn.classList.add('flex');
+      const cid = this.currentUser.companyId;
+      const otCount = (window.appStore.data.otRequests || []).filter(r => r.companyId === cid && r.status === 'PENDING').length;
+      const festCount = (window.HolidayService && cid !== 'PLATFORM_SUPER_ADMIN')
+        ? window.HolidayService.check15DayFestivalNotifications(cid).filter(f => f.decision === 'PENDING').length
+        : 0;
+      const totalAlerts = otCount + festCount;
+      if (notifBadge) {
+        notifBadge.innerText = String(totalAlerts);
+        notifBadge.classList.toggle('hidden', totalAlerts === 0);
+      }
+    }
 
     const isSuperAdmin = this.currentUser && this.currentUser.role === 'SUPER_ADMIN';
 
@@ -284,11 +422,15 @@ class AppController {
     if (!this.currentUser || this.currentView === 'login') {
       sidebar.className = 'hidden flex-col w-64 bg-slate-900 border-r border-slate-800 text-slate-300 p-4 space-y-1 shrink-0';
       mobileNav.className = 'hidden md:hidden mobile-bottom-nav px-2 py-2';
+      const mobileLinks = document.getElementById('mobileNavLinksContainer');
+      if (mobileLinks) mobileLinks.innerHTML = '';
+      this.closeMobileSidebar();
       return;
     }
 
-    // STRICT MOBILE SIDEBAR HIDING (<768px): enforce hidden md:flex
-    sidebar.className = 'hidden md:flex flex-col w-64 bg-slate-900 border-r border-slate-800 text-slate-300 p-4 space-y-1 shrink-0';
+    // STRICT MOBILE SIDEBAR HIDING (<768px): enforce hidden md:flex + Collapsible support
+    const collapsedCls = this.sidebarCollapsed ? 'sidebar-collapsed ' : '';
+    sidebar.className = `${collapsedCls}hidden md:flex flex-col w-64 bg-[#061224] border-r border-cyan-400/15 text-slate-300 p-3.5 space-y-1 shrink-0`;
     mobileNav.className = 'md:hidden fixed bottom-0 left-0 right-0 z-50 mobile-bottom-nav px-2 py-2';
 
     const role = this.currentUser.role;
@@ -388,138 +530,162 @@ class AppController {
       const currentTab = window.SuperAdminModule ? window.SuperAdminModule.activeTab : 'overview';
       const isActClass = (v) => currentTab === v ? 'nav-link-3d-active' : 'nav-link-3d-inactive';
 
+      const collapseBtnHtml = `
+        <div class="px-2 py-2 text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between border-b border-cyan-400/15 mb-3">
+          <span class="sidebar-label flex items-center gap-1.5"><i class="fa-solid fa-shield-halved text-cyan-400 text-xs"></i> Super Admin</span>
+          <button id="sidebarCollapseBtn" onclick="appController.toggleSidebarCollapse()" title="Collapse / Expand Sidebar" class="p-1.5 rounded-lg bg-slate-900/80 hover:bg-blue-600/30 text-cyan-300 border border-cyan-400/20">
+            <i id="sidebarCollapseIcon" class="fa-solid ${this.sidebarCollapsed ? 'fa-angles-right' : 'fa-angles-left'} text-xs"></i>
+          </button>
+        </div>`;
+
       sidebar.innerHTML = `
-        <div class="px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5 border-b border-slate-800 mb-3">
-          <i class="fa-solid fa-shield-halved text-blue-400 text-xs"></i> Master Super Admin
-        </div>
+        ${collapseBtnHtml}
 
-        <a href="javascript:void(0)" onclick="SuperAdminModule.switchTab('overview')" class="nav-link nav-link-3d flex items-center gap-3 px-3.5 py-2.5 text-xs transition ${isActClass('overview')}">
-          <i class="fa-solid fa-chart-pie text-sm w-5"></i>
-          <span>Overview</span>
+        <a href="javascript:void(0)" title="Overview" onclick="SuperAdminModule.switchTab('overview')" class="nav-link nav-link-3d flex items-center gap-3 px-3.5 py-2.5 text-xs transition ${isActClass('overview')}">
+          <i class="fa-solid fa-chart-pie text-sm w-5 text-center shrink-0"></i>
+          <span class="sidebar-label">Overview</span>
         </a>
 
-        <a href="javascript:void(0)" onclick="appController.navigate('superadmin-dashboard'); SuperAdminModule.switchTab('companies');" class="nav-link nav-link-3d flex items-center gap-3 px-3.5 py-2.5 text-xs transition ${isActClass('companies')}">
-          <i class="fa-solid fa-building text-sm w-5"></i>
-          <span>All Companies</span>
+        <a href="javascript:void(0)" title="All Companies" onclick="appController.navigate('superadmin-dashboard'); SuperAdminModule.switchTab('companies');" class="nav-link nav-link-3d flex items-center gap-3 px-3.5 py-2.5 text-xs transition ${isActClass('companies')}">
+          <i class="fa-solid fa-building text-sm w-5 text-center shrink-0"></i>
+          <span class="sidebar-label">All Companies</span>
         </a>
 
-        <a href="javascript:void(0)" onclick="appController.navigate('superadmin-dashboard'); SuperAdminModule.switchTab('workers');" class="nav-link nav-link-3d flex items-center gap-3 px-3.5 py-2.5 text-xs transition ${isActClass('workers')}">
-          <i class="fa-solid fa-users text-sm w-5"></i>
-          <span>Platform Workers</span>
+        <a href="javascript:void(0)" title="Platform Workers" onclick="appController.navigate('superadmin-dashboard'); SuperAdminModule.switchTab('workers');" class="nav-link nav-link-3d flex items-center gap-3 px-3.5 py-2.5 text-xs transition ${isActClass('workers')}">
+          <i class="fa-solid fa-users text-sm w-5 text-center shrink-0"></i>
+          <span class="sidebar-label">Platform Workers</span>
         </a>
 
-        <a href="javascript:void(0)" onclick="appController.navigate('superadmin-dashboard'); SuperAdminModule.switchTab('subscriptions');" class="nav-link nav-link-3d flex items-center gap-3 px-3.5 py-2.5 text-xs transition ${isActClass('subscriptions')}">
-          <i class="fa-solid fa-receipt text-sm w-5"></i>
-          <span>Subscriptions</span>
+        <a href="javascript:void(0)" title="Subscriptions" onclick="appController.navigate('superadmin-dashboard'); SuperAdminModule.switchTab('subscriptions');" class="nav-link nav-link-3d flex items-center gap-3 px-3.5 py-2.5 text-xs transition ${isActClass('subscriptions')}">
+          <i class="fa-solid fa-receipt text-sm w-5 text-center shrink-0"></i>
+          <span class="sidebar-label">Subscriptions</span>
         </a>
 
-        <a href="javascript:void(0)" onclick="appController.navigate('superadmin-dashboard'); SuperAdminModule.switchTab('payments');" class="nav-link nav-link-3d flex items-center gap-3 px-3.5 py-2.5 text-xs transition ${isActClass('payments')}">
-          <i class="fa-solid fa-wallet text-sm w-5"></i>
-          <span>Revenue & Payments</span>
+        <a href="javascript:void(0)" title="Revenue & Payments" onclick="appController.navigate('superadmin-dashboard'); SuperAdminModule.switchTab('payments');" class="nav-link nav-link-3d flex items-center gap-3 px-3.5 py-2.5 text-xs transition ${isActClass('payments')}">
+          <i class="fa-solid fa-wallet text-sm w-5 text-center shrink-0"></i>
+          <span class="sidebar-label">Revenue & Payments</span>
         </a>
 
-        <div class="pt-4 mt-auto border-t border-slate-800/80 text-[11px] text-slate-500 text-center font-medium">
-          Thekedar Pro SaaS v2.5
+        <a href="javascript:void(0)" title="API Status" onclick="appController.navigate('api-status')" class="nav-link nav-link-3d flex items-center gap-3 px-3.5 py-2.5 text-xs transition ${active === 'api-status' ? 'nav-link-3d-active' : 'nav-link-3d-inactive'}">
+          <i class="fa-solid fa-plug-circle-check text-sm w-5 text-center shrink-0"></i>
+          <span class="sidebar-label">API & Integration Status</span>
+        </a>
+
+        <div class="sidebar-hide-collapsed pt-4 mt-auto border-t border-cyan-400/15 text-[11px] text-slate-500 text-center font-medium">
+          Thekedar Pro ERP
         </div>
       `;
     } else if (role === 'WORKER') {
-      const isAct = (v) => active === v ? 'bg-blue-600 text-white font-semibold shadow-sm' : 'text-slate-400 hover:bg-slate-800 hover:text-white';
+      const isAct = (v) => active === v ? 'nav-link-3d-active' : 'nav-link-3d-inactive';
 
       sidebar.innerHTML = `
-        <div class="px-3 py-2 text-[11px] font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5 border-b border-slate-800/80 mb-2">
-          <i class="fa-solid fa-hard-hat text-amber-400 text-xs"></i> Worker Self-Service
+        <div class="px-2 py-2 text-[11px] font-black uppercase tracking-wider text-cyan-300 flex items-center justify-between border-b border-cyan-400/15 mb-2">
+          <span class="sidebar-label flex items-center gap-1.5"><i class="fa-solid fa-hard-hat text-amber-400 text-xs"></i> Worker Portal</span>
+          <button id="sidebarCollapseBtn" onclick="appController.toggleSidebarCollapse()" title="Collapse / Expand Sidebar" class="p-1.5 rounded-lg bg-slate-900/80 hover:bg-blue-600/30 text-cyan-300 border border-cyan-400/20">
+            <i id="sidebarCollapseIcon" class="fa-solid ${this.sidebarCollapsed ? 'fa-angles-right' : 'fa-angles-left'} text-xs"></i>
+          </button>
         </div>
 
-        <a href="javascript:void(0)" onclick="appController.navigate('worker-dashboard')" class="nav-link flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs transition-all duration-200 card-3d ${isAct('worker-dashboard')}">
-          <i class="fa-solid fa-house text-amber-400 text-sm"></i>
-          <span>${t('navDashboard')}</span>
+        <a href="javascript:void(0)" title="${t('navDashboard')}" onclick="appController.navigate('worker-dashboard')" class="nav-link nav-link-3d flex items-center gap-3 px-3.5 py-2.5 text-xs transition ${isAct('worker-dashboard')}">
+          <i class="fa-solid fa-house text-amber-400 text-sm w-5 text-center shrink-0"></i>
+          <span class="sidebar-label">${t('navDashboard')}</span>
         </a>
 
-        <a href="javascript:void(0)" onclick="appController.navigate('worker-attendance')" class="nav-link flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs transition-all duration-200 card-3d ${isAct('worker-attendance')}">
-          <i class="fa-solid fa-calendar-check text-emerald-400 text-sm"></i>
-          <span>${t('navMyAttendance')}</span>
+        <a href="javascript:void(0)" title="${t('navMyAttendance')}" onclick="appController.navigate('worker-attendance')" class="nav-link nav-link-3d flex items-center gap-3 px-3.5 py-2.5 text-xs transition ${isAct('worker-attendance')}">
+          <i class="fa-solid fa-calendar-check text-emerald-400 text-sm w-5 text-center shrink-0"></i>
+          <span class="sidebar-label">${t('navMyAttendance')}</span>
         </a>
 
-        <a href="javascript:void(0)" onclick="appController.navigate('worker-salary')" class="nav-link flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs transition-all duration-200 card-3d ${isAct('worker-salary')}">
-          <i class="fa-solid fa-calculator text-blue-400 text-sm"></i>
-          <span>${t('navSalaryPayslips')}</span>
+        <a href="javascript:void(0)" title="${t('navSalaryPayslips')}" onclick="appController.navigate('worker-salary')" class="nav-link nav-link-3d flex items-center gap-3 px-3.5 py-2.5 text-xs transition ${isAct('worker-salary')}">
+          <i class="fa-solid fa-calculator text-cyan-400 text-sm w-5 text-center shrink-0"></i>
+          <span class="sidebar-label">${t('navSalaryPayslips')}</span>
         </a>
 
-        <a href="javascript:void(0)" onclick="appController.navigate('worker-advances')" class="nav-link flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs transition-all duration-200 card-3d ${isAct('worker-advances')}">
-          <i class="fa-solid fa-hand-holding-dollar text-purple-400 text-sm"></i>
-          <span>${t('myAdvances')}</span>
+        <a href="javascript:void(0)" title="${t('myAdvances')}" onclick="appController.navigate('worker-advances')" class="nav-link nav-link-3d flex items-center gap-3 px-3.5 py-2.5 text-xs transition ${isAct('worker-advances')}">
+          <i class="fa-solid fa-hand-holding-dollar text-purple-400 text-sm w-5 text-center shrink-0"></i>
+          <span class="sidebar-label">${t('myAdvances')}</span>
         </a>
 
-        <a href="javascript:void(0)" onclick="appController.navigate('worker-profile')" class="nav-link flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs transition-all duration-200 card-3d ${isAct('worker-profile')}">
-          <i class="fa-solid fa-user-gear text-teal-400 text-sm"></i>
-          <span>${t('personalProfile')}</span>
+        <a href="javascript:void(0)" title="${t('personalProfile')}" onclick="appController.navigate('worker-profile')" class="nav-link nav-link-3d flex items-center gap-3 px-3.5 py-2.5 text-xs transition ${isAct('worker-profile')}">
+          <i class="fa-solid fa-user-gear text-teal-400 text-sm w-5 text-center shrink-0"></i>
+          <span class="sidebar-label">${t('personalProfile')}</span>
         </a>
 
-        <a href="javascript:void(0)" onclick="appController.navigate('worker-password')" class="nav-link flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs transition-all duration-200 card-3d ${isAct('worker-password')}">
-          <i class="fa-solid fa-shield-halved text-rose-400 text-sm"></i>
-          <span>${t('changePassword')}</span>
+        <a href="javascript:void(0)" title="${t('changePassword')}" onclick="appController.navigate('worker-password')" class="nav-link nav-link-3d flex items-center gap-3 px-3.5 py-2.5 text-xs transition ${isAct('worker-password')}">
+          <i class="fa-solid fa-shield-halved text-rose-400 text-sm w-5 text-center shrink-0"></i>
+          <span class="sidebar-label">${t('changePassword')}</span>
         </a>
 
-        <div class="pt-4 mt-auto border-t border-slate-800/80 text-[11px] text-slate-500 text-center font-medium">
+        <div class="sidebar-hide-collapsed pt-4 mt-auto border-t border-cyan-400/15 text-[11px] text-slate-500 text-center font-medium">
           Thekedar Worker Portal
         </div>
       `;
     } else {
-      // COMPANY ADMIN MENU (Full 3D Visual System)
+      // COMPANY ADMIN MENU (Electric Blue + Navy 3D Collapsible Sidebar)
       const isActClass = (v) => active === v ? 'nav-link-3d-active' : 'nav-link-3d-inactive';
       
       sidebar.innerHTML = `
-        <div class="px-3 py-2 text-[11px] font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5 border-b border-slate-800/80 mb-3">
-          <i class="fa-solid fa-compass text-amber-400 text-xs"></i> ${t('navDashboard')} Menu
+        <div class="px-2 py-2 text-[11px] font-black uppercase tracking-wider text-cyan-300 flex items-center justify-between border-b border-cyan-400/15 mb-3">
+          <span class="sidebar-label flex items-center gap-1.5"><i class="fa-solid fa-compass text-amber-400 text-xs"></i> ${t('navDashboard')}</span>
+          <button id="sidebarCollapseBtn" onclick="appController.toggleSidebarCollapse()" title="Collapse / Expand Sidebar" class="p-1.5 rounded-lg bg-slate-900/80 hover:bg-blue-600/30 text-cyan-300 border border-cyan-400/20">
+            <i id="sidebarCollapseIcon" class="fa-solid ${this.sidebarCollapsed ? 'fa-angles-right' : 'fa-angles-left'} text-xs"></i>
+          </button>
         </div>
 
-        <a href="javascript:void(0)" onclick="appController.navigate('dashboard')" class="nav-link nav-link-3d flex items-center gap-3 px-3.5 py-3 text-xs transition ${isActClass('dashboard')}">
-          <div class="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/30">
+        <a href="javascript:void(0)" title="${t('navDashboard')}" onclick="appController.navigate('dashboard')" class="nav-link nav-link-3d flex items-center gap-3 px-3 py-2.5 text-xs transition ${isActClass('dashboard')}">
+          <div class="w-7 h-7 rounded-lg bg-blue-500/20 text-cyan-300 flex items-center justify-center shrink-0 border border-cyan-400/25">
             <i class="fa-solid fa-chart-pie text-sm"></i>
           </div>
-          <span>${t('navDashboard')}</span>
+          <span class="sidebar-label">${t('navDashboard')}</span>
         </a>
 
-        <a href="javascript:void(0)" onclick="appController.navigate('workers')" class="nav-link nav-link-3d flex items-center gap-3 px-3.5 py-3 text-xs transition ${isActClass('workers')}">
-          <div class="w-7 h-7 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0 border border-indigo-500/30">
+        <a href="javascript:void(0)" title="${t('navWorkers')}" onclick="appController.navigate('workers')" class="nav-link nav-link-3d flex items-center gap-3 px-3 py-2.5 text-xs transition ${isActClass('workers')}">
+          <div class="w-7 h-7 rounded-lg bg-indigo-500/20 text-indigo-300 flex items-center justify-center shrink-0 border border-indigo-400/25">
             <i class="fa-solid fa-users text-sm"></i>
           </div>
-          <span>${t('navWorkers')}</span>
+          <span class="sidebar-label">${t('navWorkers')}</span>
         </a>
 
-        <a href="javascript:void(0)" onclick="appController.navigate('advances')" class="nav-link nav-link-3d flex items-center gap-3 px-3.5 py-3 text-xs transition ${isActClass('advances')}">
-          <div class="w-7 h-7 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center shrink-0 border border-purple-500/30">
+        <a href="javascript:void(0)" title="${t('navAdvances')}" onclick="appController.navigate('advances')" class="nav-link nav-link-3d flex items-center gap-3 px-3 py-2.5 text-xs transition ${isActClass('advances')}">
+          <div class="w-7 h-7 rounded-lg bg-purple-500/20 text-purple-300 flex items-center justify-center shrink-0 border border-purple-400/25">
             <i class="fa-solid fa-hand-holding-dollar text-sm"></i>
           </div>
-          <span>${t('navAdvances')}</span>
+          <span class="sidebar-label">${t('navAdvances')}</span>
         </a>
 
-        <a href="javascript:void(0)" onclick="appController.navigate('salary')" class="nav-link nav-link-3d flex items-center gap-3 px-3.5 py-3 text-xs transition ${isActClass('salary')}">
-          <div class="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/30">
+        <a href="javascript:void(0)" title="${t('salaryCalculation')}" onclick="appController.navigate('salary')" class="nav-link nav-link-3d flex items-center gap-3 px-3 py-2.5 text-xs transition ${isActClass('salary')}">
+          <div class="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-300 flex items-center justify-center shrink-0 border border-emerald-400/25">
             <i class="fa-solid fa-calculator text-sm"></i>
           </div>
-          <span>${t('salaryCalculation')}</span>
+          <span class="sidebar-label">${t('salaryCalculation')}</span>
         </a>
 
-        <a href="javascript:void(0)" onclick="appController.navigate('payslips')" class="nav-link nav-link-3d flex items-center gap-3 px-3.5 py-3 text-xs transition ${isActClass('payslips')}">
-          <div class="w-7 h-7 rounded-lg bg-yellow-500/20 text-yellow-400 flex items-center justify-center shrink-0 border border-yellow-500/30">
+        <a href="javascript:void(0)" title="${t('salarySlips')}" onclick="appController.navigate('payslips')" class="nav-link nav-link-3d flex items-center gap-3 px-3 py-2.5 text-xs transition ${isActClass('payslips')}">
+          <div class="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-300 flex items-center justify-center shrink-0 border border-amber-400/25">
             <i class="fa-solid fa-file-invoice-dollar text-sm"></i>
           </div>
-          <span>${t('salarySlips')}</span>
+          <span class="sidebar-label">${t('salarySlips')}</span>
         </a>
 
-        <a href="javascript:void(0)" onclick="appController.navigate('festival-holidays')" class="nav-link nav-link-3d flex items-center gap-3 px-3.5 py-3 text-xs transition ${isActClass('festival-holidays')}">
-          <div class="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/30">
+        <a href="javascript:void(0)" title="${t('navFestivalHolidays')}" onclick="appController.navigate('festival-holidays')" class="nav-link nav-link-3d flex items-center gap-3 px-3 py-2.5 text-xs transition ${isActClass('festival-holidays')}">
+          <div class="w-7 h-7 rounded-lg bg-yellow-500/20 text-yellow-300 flex items-center justify-center shrink-0 border border-yellow-400/25">
             <i class="fa-solid fa-cake-candles text-sm"></i>
           </div>
-          <span>${t('navFestivalHolidays')}</span>
+          <span class="sidebar-label">${t('navFestivalHolidays')}</span>
         </a>
 
-        <a href="javascript:void(0)" onclick="appController.navigate('settings')" class="nav-link nav-link-3d flex items-center gap-3 px-3.5 py-3 text-xs transition ${isActClass('settings')}">
-          <div class="w-7 h-7 rounded-lg bg-slate-500/20 text-slate-300 flex items-center justify-center shrink-0 border border-slate-500/30">
+        <a href="javascript:void(0)" title="${t('navSettings')}" onclick="appController.navigate('settings')" class="nav-link nav-link-3d flex items-center gap-3 px-3 py-2.5 text-xs transition ${isActClass('settings')}">
+          <div class="w-7 h-7 rounded-lg bg-slate-500/20 text-slate-300 flex items-center justify-center shrink-0 border border-slate-400/25">
             <i class="fa-solid fa-sliders text-sm"></i>
           </div>
-          <span>${t('navSettings')}</span>
+          <span class="sidebar-label">${t('navSettings')}</span>
+        </a>
+
+        <a href="javascript:void(0)" title="API Status" onclick="appController.navigate('api-status')" class="nav-link nav-link-3d flex items-center gap-3 px-3 py-2.5 text-xs transition ${isActClass('api-status')}">
+          <div class="w-7 h-7 rounded-lg bg-cyan-500/20 text-cyan-300 flex items-center justify-center shrink-0 border border-cyan-400/25">
+            <i class="fa-solid fa-plug-circle-check text-sm"></i>
+          </div>
+          <span class="sidebar-label">API Status</span>
         </a>
       `;
     }
@@ -543,6 +709,10 @@ class AppController {
       }
 
       mobileLinksContainer.innerHTML = userInfoHtml + sidebar.innerHTML;
+      const dupCollapseBtn = mobileLinksContainer.querySelector('#sidebarCollapseBtn');
+      if (dupCollapseBtn && dupCollapseBtn.parentElement) {
+        dupCollapseBtn.parentElement.remove();
+      }
       
       // Add auto-close on mobile drawer link click
       const links = mobileLinksContainer.querySelectorAll('a, button');
@@ -605,8 +775,12 @@ class AppController {
         html = window.WorkerDashboardModule.renderWorkerDashboardView();
         break;
       case 'worker-profile':
-        if (window.WorkerDashboardModule) window.WorkerDashboardModule.currentWorkerTab = 'profile';
-        html = window.WorkerDashboardModule.renderWorkerDashboardView();
+        if (this.currentUser.role === 'WORKER') {
+          if (window.WorkerDashboardModule) window.WorkerDashboardModule.currentWorkerTab = 'profile';
+          html = window.WorkerDashboardModule.renderWorkerDashboardView();
+        } else {
+          html = window.CompanyAdminModule.renderWorkerProfileView(this.viewParams);
+        }
         break;
       case 'worker-password':
         if (window.WorkerDashboardModule) window.WorkerDashboardModule.currentWorkerTab = 'password';
@@ -619,8 +793,8 @@ class AppController {
       case 'workers':
         html = window.CompanyAdminModule.renderWorkersRosterView();
         break;
-      case 'worker-profile':
-        html = window.CompanyAdminModule.renderWorkerProfileView(this.viewParams);
+      case 'api-status':
+        html = window.CompanyAdminModule.renderApiStatusView();
         break;
       case 'salary':
         html = window.CompanyAdminModule.renderSalaryEngineView();
@@ -648,6 +822,10 @@ class AppController {
       if (window.CompanyAdminModule && window.CompanyAdminModule.initDashboardCharts) {
         window.CompanyAdminModule.initDashboardCharts();
       }
+    } else if (this.currentView === 'api-status' || this.currentView === 'settings') {
+      if (window.CompanyAdminModule && window.CompanyAdminModule.fetchAndRenderApiStatus) {
+        window.CompanyAdminModule.fetchAndRenderApiStatus();
+      }
     }
   }
 
@@ -666,20 +844,22 @@ class AppController {
     this.renderCurrentView();
   }
 
-  logout() {
-    window.appStore.logout();
+  async logout() {
+    this.closeMobileSidebar();
+    await window.appStore.logout();
     this.currentUser = null;
     this.currentView = 'login';
+    this.viewParams = null;
+    if (window.location.hash !== '#login') {
+      history.replaceState({ view: 'login', params: null }, '', '#login');
+    }
     this.renderHeader();
     this.renderSidebar();
     this.renderCurrentView();
   }
 
   resetDemoData() {
-    if (confirm("Reset all platform data back to initial state (Companies A & B, Workers, Attendance)?")) {
-      window.appStore.resetToSeed();
-      this.logout();
-    }
+    alert("🔒 Platform data reset is disabled in production mode to protect existing company and financial records.");
   }
 
   showModal(contentHtml) {
@@ -880,14 +1060,24 @@ class AppController {
         </div>
 
         <form onsubmit="appController.submitCompanyRegistrationForm(event)" class="space-y-4">
-          <!-- Hidden default regGstType input -->
-          <input type="hidden" id="radioGstTypeGst" name="regGstType" value="GST">
+          <!-- GST vs Non-GST Toggle -->
+          <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-2xl border border-slate-200 text-xs">
+            <label id="lblGstOption" onclick="appController.toggleRegGstField(true)" class="flex items-center justify-center gap-2 p-2.5 rounded-xl cursor-pointer transition-all bg-white shadow-sm text-blue-700 font-extrabold select-none">
+              <input type="radio" id="radioGstTypeGst" name="regGstType" value="GST" checked class="hidden">
+              <i class="fa-solid fa-building-shield"></i> GST Registered
+            </label>
+            <label id="lblNonGstOption" onclick="appController.toggleRegGstField(false)" class="flex items-center justify-center gap-2 p-2.5 rounded-xl cursor-pointer transition-all text-slate-500 hover:text-slate-700 font-bold select-none">
+              <input type="radio" id="radioGstTypeNonGst" name="regGstType" value="NON_GST" class="hidden">
+              <i class="fa-solid fa-store"></i> Non-GST Firm
+            </label>
+          </div>
 
           <!-- GSTIN INPUT ROW -->
           <div id="gstinFieldGroup" class="space-y-1.5">
             <label class="block text-xs font-bold text-slate-700">GSTIN Number</label>
             <div class="flex gap-2">
               <input type="text" id="regGstin" placeholder="e.g. 07ASRPB9910D1ZR" 
+                     oninput="this.value = this.value.replace(/\s+/g, '').toUpperCase(); appController.handleGstinInputChange(this.value);"
                      class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-xs font-mono font-bold uppercase text-slate-900 placeholder:text-slate-400 placeholder:font-normal placeholder:font-sans focus:border-blue-500 focus:outline-none transition shadow-sm">
               <button type="button" onclick="appController.verifyGstinClick()" 
                       class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold rounded-xl text-xs whitespace-nowrap shadow-sm transition flex items-center gap-1.5">
@@ -1331,9 +1521,43 @@ class AppController {
     }
   }
 
+  handleGstinInputChange(val) {
+    const clean = (val || '').replace(/\s+/g, '').toUpperCase();
+    if (this.verifiedGstin && clean !== this.verifiedGstin) {
+      this.regGstVerified = false;
+      this.verifiedGstin = '';
+      const alertEl = document.getElementById('gstinStatusAlert');
+      const badgeActive = document.getElementById('badgeGstActive');
+      const gstinInput = document.getElementById('regGstin');
+      
+      if (badgeActive) badgeActive.classList.add('hidden');
+      if (gstinInput) gstinInput.classList.remove('border-emerald-500', 'bg-emerald-50');
+      if (alertEl) {
+        alertEl.innerText = "⚠️ GSTIN changed. Please click Verify GST to re-verify.";
+        alertEl.className = "text-[11px] text-amber-700 font-bold mt-1 bg-amber-50 p-2.5 rounded-xl border border-amber-200 block";
+      }
+    }
+  }
+
+  applySuggestedGstin(suggestedGstin) {
+    const gstinInput = document.getElementById('regGstin');
+    const alertEl = document.getElementById('gstinStatusAlert');
+    const clean = String(suggestedGstin || '').replace(/\s+/g, '').toUpperCase();
+    if (gstinInput) gstinInput.value = clean;
+    this.handleGstinInputChange(clean);
+    if (alertEl) {
+      const check = window.GSTVerificationService.validateDetailed(clean);
+      if (check.valid) {
+        alertEl.innerText = `✓ Updated to ${check.gstin} (${check.stateCode} ${check.stateName}). Click Verify GST to check with provider.`;
+        alertEl.className = "text-[11px] text-blue-700 font-bold mt-1 bg-blue-50 p-2.5 rounded-xl border border-blue-200 block";
+      }
+    }
+  }
+
   async verifyGstinClick() {
     const gstinInput = document.getElementById('regGstin');
-    const gstin = gstinInput ? gstinInput.value.trim().toUpperCase() : '';
+    const rawVal = gstinInput ? gstinInput.value : '';
+    const gstin = rawVal.replace(/\s+/g, '').toUpperCase();
     const alertEl = document.getElementById('gstinStatusAlert');
     const compNameInput = document.getElementById('regCompName');
     const tradeNameInput = document.getElementById('regTradeName');
@@ -1348,30 +1572,31 @@ class AppController {
     const badgeActive = document.getElementById('badgeGstActive');
 
     if (!alertEl) return;
+    if (gstinInput) gstinInput.value = gstin;
 
-    if (!gstin) {
-      alertEl.innerText = "ℹ️ Please enter a 15-character GSTIN number to verify.";
-      alertEl.className = "text-[11px] text-blue-600 font-bold mt-1";
+    const check = window.GSTVerificationService.validateDetailed(gstin);
+    if (!check.valid) {
+      this.regGstVerified = false;
+      this.verifiedGstin = '';
+      const esc = window.escapeHtml || ((v) => String(v || ''));
+      if (check.suggestion) {
+        alertEl.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><span>⚠️ ${esc(check.error)}</span><button type="button" id="btnApplySuggestedGstin" onclick="appController.applySuggestedGstin('${esc(check.suggestion)}')" class="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[10px] font-black shadow-sm shrink-0">Use ${esc(check.suggestion)}</button></div>`;
+      } else {
+        alertEl.innerText = `⚠️ ${check.error}`;
+      }
+      alertEl.className = "text-[11px] text-rose-700 font-bold mt-1 bg-rose-50 p-2.5 rounded-xl border border-rose-200 block";
+      if (badgeActive) badgeActive.classList.add('hidden');
       return;
     }
 
-    alertEl.innerHTML = `<span class="inline-flex items-center gap-1 text-blue-600"><i class="fa-solid fa-spinner fa-spin"></i> Verifying GSTIN with Government Portal...</span>`;
+    alertEl.innerHTML = `<span class="inline-flex items-center gap-1 text-blue-600"><i class="fa-solid fa-spinner fa-spin"></i> Verifying GSTIN with official provider...</span>`;
     alertEl.className = "text-[11px] text-blue-600 font-bold mt-1 block";
 
-    let res = null;
-    try {
-      const apiResp = await fetch('/api/gst/verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ gstin: gstin })
-      });
-      res = await apiResp.json();
-    } catch (err) {
-      console.log("Backend GST verification fallback to local service:", err);
-      res = (window.GSTService || window.GSTVerificationService).verify(gstin);
-    }
+    const res = await window.GSTVerificationService.verifyGSTIN(gstin);
 
     if (res && res.verified) {
+      this.regGstVerified = true;
+      this.verifiedGstin = gstin;
       const data = res.data || {};
       const legalName = data.legalName || data.tradeName || '';
       const tradeName = data.tradeName || '';
@@ -1395,8 +1620,8 @@ class AppController {
         if (!el) return;
         el.value = val || '';
         if (val) {
-          el.style.color = '#0f172a'; // Deep slate black text
-          el.style.webkitTextFillColor = '#0f172a'; // Overrides WebKit text dimming
+          el.style.color = '#0f172a';
+          el.style.webkitTextFillColor = '#0f172a';
           el.style.fontWeight = isBold ? '800' : '700';
           el.style.backgroundColor = '#ffffff';
           el.classList.add('text-slate-900', 'font-extrabold');
@@ -1414,7 +1639,8 @@ class AppController {
       fillInput(stateInput, stateName, true);
       fillInput(pincodeInput, pincode, true);
 
-      alertEl.innerHTML = `<span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-circle-check text-emerald-600"></i> <strong>GST Verified:</strong> ${legalName || gstin} (${bType} • ${stateName})</span>`;
+      const esc = window.escapeHtml || ((v) => String(v || ''));
+      alertEl.innerHTML = `<span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-circle-check text-emerald-600"></i> <strong>GST Verified:</strong> ${esc(legalName || gstin)} (${esc(bType)} • ${esc(stateName)})</span>`;
       alertEl.className = "text-[11px] text-emerald-800 font-extrabold mt-1 bg-emerald-50/90 p-2.5 rounded-xl border border-emerald-200 block shadow-sm";
 
       if (compNameInput) {
@@ -1422,10 +1648,23 @@ class AppController {
         setTimeout(() => compNameInput.classList.remove('ring-2', 'ring-emerald-500'), 2500);
       }
     } else {
-      const errMsg = (res && res.error) || (res && res.message) || "GST details could not be verified. Please check the GSTIN and try again.";
-      alertEl.innerText = `⚠️ ${errMsg}`;
-      alertEl.className = "text-[11px] text-rose-700 font-bold mt-1 bg-rose-50 p-2.5 rounded-xl border border-rose-200 block";
+      this.regGstVerified = false;
+      this.verifiedGstin = '';
       if (badgeActive) badgeActive.classList.add('hidden');
+      if (gstinInput) gstinInput.classList.remove('border-emerald-500', 'bg-emerald-50');
+
+      const errMsg = (res && res.error) || (res && res.message) || "Invalid GSTIN. Please check and try again.";
+      const isDuplicate = res && res.isDuplicate;
+      const isApiError = res && res.isApiError;
+
+      alertEl.innerText = `⚠️ ${errMsg}`;
+      if (isDuplicate) {
+        alertEl.className = "text-[11px] text-rose-800 font-extrabold mt-1 bg-rose-50 p-2.5 rounded-xl border border-rose-300 block shadow-sm";
+      } else if (isApiError) {
+        alertEl.className = "text-[11px] text-amber-800 font-extrabold mt-1 bg-amber-50 p-2.5 rounded-xl border border-amber-300 block shadow-sm";
+      } else {
+        alertEl.className = "text-[11px] text-rose-700 font-bold mt-1 bg-rose-50 p-2.5 rounded-xl border border-rose-200 block";
+      }
     }
   }
 
@@ -1436,33 +1675,36 @@ class AppController {
     const mobile = mobileInput ? mobileInput.value.trim() : '';
 
     const digitsOnly = mobile.replace(/\D/g, '');
-    if (!mobile || digitsOnly.length !== 10) {
-      const errEl = document.getElementById('companyRegErrorAlert');
+    const errEl = document.getElementById('companyRegErrorAlert');
+    const showRegErr = (msg) => {
       if (errEl) {
-        errEl.innerText = "⚠️ Please enter a valid 10-digit Phone Number.";
+        errEl.innerText = msg;
         errEl.classList.remove('hidden');
       } else {
-        alert("⚠️ Please enter a valid 10-digit Phone Number.");
+        alert(msg);
       }
+    };
+    if (errEl) errEl.classList.add('hidden');
+
+    if (!mobile || digitsOnly.length !== 10) {
+      showRegErr("⚠️ Please enter a valid 10-digit Phone Number.");
       return;
     }
 
-    if (!this.regWhatsappVerified || (this.verifiedMobileNumber && mobile !== this.verifiedMobileNumber)) {
-      const errEl = document.getElementById('companyRegErrorAlert');
-      if (errEl) {
-        errEl.innerText = "⚠️ Phone Number is not verified or has been changed. Please verify your Phone Number before registering.";
-        errEl.classList.remove('hidden');
-      } else {
-        alert("⚠️ Phone Number is not verified or has been changed. Please verify your Phone Number before registering.");
-      }
+    if (!this.regEmailVerified) {
+      showRegErr("⚠️ Company Email OTP verification is mandatory before registration.");
       return;
     }
 
     const isGstRadio = document.querySelector('input[name="regGstType"]:checked');
     const isGst = isGstRadio ? isGstRadio.value === 'GST' : false;
-
     const rawGstin = isGst ? (document.getElementById('regGstin') ? document.getElementById('regGstin').value.trim() : '') : null;
     const gstin = rawGstin && rawGstin.length > 0 ? rawGstin.toUpperCase() : null;
+
+    if (isGst && (!this.regGstVerified || (this.verifiedGstin && gstin !== this.verifiedGstin))) {
+      showRegErr("⚠️ GSTIN verification is required for GST Registered companies. If GST API is not configured, switch to Non-GST Firm.");
+      return;
+    }
 
     const submitBtn = e.target.querySelector('button[type="submit"]');
     const origBtnHtml = submitBtn ? submitBtn.innerHTML : '';
@@ -1497,37 +1739,34 @@ class AppController {
       password: document.getElementById('regPassword').value
     };
 
-    // Attempt backend server registration
     try {
       const apiRes = await fetch('/api/auth/register-company', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
         body: JSON.stringify(registrationPayload)
       });
       const apiData = await apiRes.json();
-      if (!apiData.success) {
+      if (!apiRes.ok || !apiData.success) {
         if (submitBtn) {
           submitBtn.disabled = false;
           submitBtn.innerHTML = origBtnHtml;
         }
-        alert(apiData.error || "Registration failed.");
+        showRegErr(`❌ ${apiData.error || "Registration failed."}`);
         return;
       }
-    } catch(err) {
-      console.log("Backend API deferred, saving locally:", err);
+
+      window.appStore.appendRegisteredCompany(apiData.company);
+      this.closeModal();
+      alert(`🎉 Company registered successfully!\n\nCompany ID: ${apiData.company.id}\nOwner Email: ${apiData.company.email}\n\nYou can now log in as Company Admin.`);
+      if (window.AuthModule) window.AuthModule.switchTab('COMPANY');
+    } catch (err) {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = origBtnHtml;
+      }
+      showRegErr("❌ Could not reach registration server. Please ensure the backend server is running.");
     }
-
-    const res = window.appStore.registerCompany(registrationPayload);
-
-    if (!res.success) {
-      alert(res.error);
-      return;
-    }
-
-    this.closeModal();
-    alert(`🎉 Company registered successfully!\n\nCompany ID: ${res.company.id}\nOwner Email: ${res.company.email}\nPassword: ${res.company.password}\n\nYou can now log in as Company Admin.`);
-    
-    window.AuthModule.selectRole('COMPANY_ADMIN');
   }
 
   openAddAdvanceModal() {
@@ -1650,18 +1889,23 @@ class AppController {
     const noteVal = noteInput ? noteInput.value.trim() : '';
     const finalReason = noteVal || 'Salary Advance';
 
-    window.appStore.addAdvance({
+    const res = window.appStore.addAdvance({
       id: `ADV-${Date.now()}`,
       companyId: currentUser ? currentUser.companyId : worker.companyId,
       workerId: workerId,
       workerName: worker.fullName,
       amount: amountVal,
-      date: new Date().toISOString().substring(0, 10),
+      date: window.TimeService ? window.TimeService.getTodayStr() : new Date().toISOString().substring(0, 10),
       reason: finalReason,
       note: finalReason,
       remarks: finalReason,
       status: 'APPROVED'
     });
+
+    if (res && !res.success) {
+      alert(`🔒 ${res.error}`);
+      return;
+    }
 
     this.closeModal();
     alert(`✅ Advance of ₹${amountVal.toLocaleString('en-IN')} granted to ${worker.fullName}!`);
@@ -1673,20 +1917,7 @@ class AppController {
   }
 
   resetDemoData() {
-    if (!this.currentUser || this.currentUser.role !== 'SUPER_ADMIN') {
-      alert("🔒 Access Restricted: Resetting system data requires Platform Super Admin privileges.");
-      return;
-    }
-
-    const confirmStr = prompt("⚠️ CRITICAL WARNING: You are about to RESET ALL platform data to original seed state.\n\nType 'RESET' to confirm platform wipe:");
-    if (confirmStr !== 'RESET') {
-      alert("Reset cancelled. Platform data remains untouched.");
-      return;
-    }
-
-    window.appStore.resetDemoData();
-    alert("✅ Platform seed data reset successfully!");
-    window.location.reload();
+    alert("🔒 Platform data reset is disabled in production mode to protect existing company and financial records.");
   }
 }
 

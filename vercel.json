@@ -3,7 +3,7 @@
   "builds": [
     { "src": "api/index.py", "use": "@vercel/python" },
     { "src": "index.html", "use": "@vercel/static" },
-    { "src": "css/**", "use": "@vercel/static" },
+    { "src": "css/custom.css", "use": "@vercel/static" },
     { "src": "js/**", "use": "@vercel/static" },
     { "src": "brand/**", "use": "@vercel/static" },
     { "src": "public/**", "use": "@vercel/static" }

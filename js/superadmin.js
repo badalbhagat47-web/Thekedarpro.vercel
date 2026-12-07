@@ -149,14 +149,14 @@ const SuperAdminModule = {
             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
               ${companies.slice(0, 5).map(c => `
                 <tr>
-                  <td class="p-3 font-semibold text-slate-900 dark:text-white">${c.name}</td>
-                  <td class="p-3 font-mono text-blue-600 dark:text-blue-400 font-medium">${c.id}</td>
+                  <td class="p-3 font-semibold text-slate-900 dark:text-white">${window.escapeHtml(c.name)}</td>
+                  <td class="p-3 font-mono text-blue-600 dark:text-blue-400 font-medium">${window.escapeHtml(c.id)}</td>
                   <td class="p-3">
                     <span class="px-2.5 py-0.5 ${c.gstStatus === 'GST_VERIFIED' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300' : 'bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-300'} rounded-md text-[10px] font-medium">
                       ${c.gstStatus === 'GST_VERIFIED' ? 'GST VERIFIED' : 'NON-GST'}
                     </span>
                   </td>
-                  <td class="p-3 text-slate-700 dark:text-slate-300 font-medium">${c.ownerName}</td>
+                  <td class="p-3 text-slate-700 dark:text-slate-300 font-medium">${window.escapeHtml(c.ownerName)}</td>
                   <td class="p-3 font-semibold text-blue-600 dark:text-blue-400">${c.workerCount}</td>
                   <td class="p-3">
                     <span class="px-2.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 rounded-md text-[10px] font-medium">
@@ -721,11 +721,15 @@ const SuperAdminModule = {
     }
   },
 
-  confirmTwoStepDelete(companyId) {
+  async confirmTwoStepDelete(companyId) {
     const input = document.getElementById('twoStepConfirmInput');
     if (!input || input.value.trim() !== companyId) return;
 
-    window.appStore.deleteCompany(companyId);
+    const res = await window.appStore.deleteCompany(companyId);
+    if (res && !res.success) {
+      alert(`❌ ${res.error || 'Failed to delete company.'}`);
+      return;
+    }
     window.appController.closeModal();
     window.appController.renderCurrentView();
   }

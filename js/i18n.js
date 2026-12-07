@@ -128,6 +128,7 @@ const i18n = {
       myAdvances: "My Advances",
       downloadSalarySlip: "Download Payslip",
       personalProfile: "My Profile",
+      changePassword: "Change Password",
 
       // Company Settings & Branding
       companyBrandingTitle: "Company Branding, Stamp & Settings",
@@ -297,6 +298,8 @@ const i18n = {
       activeWorkers: "सक्रिय कर्मचारी सूची",
       inactiveWorkers: "पूर्व / निष्क्रिए कर्मचारी सूची",
       workerStatus: "स्थिति",
+      personalProfile: "मेरी प्रोफ़ाइल",
+      changePassword: "पासवर्ड बदलें",
       workerDocuments: "आवश्यक दस्तावेज / प्रमाण पत्र",
       resetPasswordModalTitle: "वर्कर पासवर्ड रीसेट करें",
       generateTempPassword: "अस्थायी पासवर्ड जनरेट करें",

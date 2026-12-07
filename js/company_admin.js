@@ -10,10 +10,10 @@ const CompanyAdminModule = {
     // Active workers only for live attendance roster
     const activeWorkers = window.appStore.getCompanyWorkers(companyId, false);
 
-    const todayStr = new Date().toISOString().substring(0, 10);
+    const todayStr = window.TimeService ? window.TimeService.getTodayStr() : new Date().toISOString().substring(0, 10);
     const attendanceToday = window.appStore.getTodayAttendance(companyId, todayStr);
 
-    const nowTimeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false });
+    const nowTimeStr = window.TimeService ? window.TimeService.getCurrentTimeStr() : new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false });
     const closingTime = s.closingTime || "17:00";
     const isPastClosing = nowTimeStr >= closingTime;
 
@@ -497,10 +497,10 @@ const CompanyAdminModule = {
 
     // 1. ATTENDANCE DATA TODAY
     const activeWorkers = window.appStore.getCompanyWorkers(companyId, false);
-    const todayStr = new Date().toISOString().substring(0, 10);
+    const todayStr = window.TimeService ? window.TimeService.getTodayStr() : new Date().toISOString().substring(0, 10);
     const attendanceToday = window.appStore.getTodayAttendance(companyId, todayStr);
 
-    const nowTimeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false });
+    const nowTimeStr = window.TimeService ? window.TimeService.getCurrentTimeStr() : new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false });
     const closingTime = (company.settings && company.settings.closingTime) || "17:00";
     const isPastClosing = nowTimeStr >= closingTime;
 
@@ -535,10 +535,10 @@ const CompanyAdminModule = {
             : ['Full Day', 'Half Day', 'Pending', 'Absent', 'Checked Out'],
           datasets: [{
             data: [fullDayCount, halfDayCount, pendingCount, absentCount, checkedOutCount],
-            backgroundColor: ['#10b981', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6'],
-            hoverBackgroundColor: ['#34d399', '#60a5fa', '#fbbf24', '#f87171', '#a78bfa'],
+            backgroundColor: ['#34d399', '#147dff', '#fbbf24', '#ef4444', '#38bdf8'],
+            hoverBackgroundColor: ['#6ee7b7', '#3b82f6', '#fcd34d', '#f87171', '#7dd3fc'],
             borderWidth: 3,
-            borderColor: isDark ? '#0f172a' : '#ffffff',
+            borderColor: isDark ? '#0D203B' : '#ffffff',
             hoverOffset: 6
           }]
         },
@@ -557,10 +557,10 @@ const CompanyAdminModule = {
               }
             },
             tooltip: {
-              backgroundColor: isDark ? 'rgba(15, 23, 42, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+              backgroundColor: isDark ? 'rgba(8, 23, 43, 0.96)' : 'rgba(255, 255, 255, 0.96)',
               titleColor: isDark ? '#f8fafc' : '#0f172a',
               bodyColor: isDark ? '#cbd5e1' : '#334155',
-              borderColor: '#f59e0b',
+              borderColor: '#38bdf8',
               borderWidth: 1.5,
               padding: 10,
               boxPadding: 4,
@@ -633,10 +633,10 @@ const CompanyAdminModule = {
           plugins: {
             legend: { display: false },
             tooltip: {
-              backgroundColor: isDark ? 'rgba(15, 23, 42, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+              backgroundColor: isDark ? 'rgba(8, 23, 43, 0.96)' : 'rgba(255, 255, 255, 0.96)',
               titleColor: isDark ? '#f8fafc' : '#0f172a',
               bodyColor: isDark ? '#cbd5e1' : '#334155',
-              borderColor: '#10b981',
+              borderColor: '#147dff',
               borderWidth: 1.5,
               padding: 10,
               callbacks: {
@@ -654,7 +654,7 @@ const CompanyAdminModule = {
             },
             y: {
               beginAtZero: true,
-              grid: { color: isDark ? 'rgba(51, 65, 85, 0.3)' : 'rgba(226, 232, 240, 0.6)' },
+              grid: { color: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(15, 23, 42, 0.08)' },
               ticks: {
                 font: { size: 10, weight: 'bold' },
                 color: isDark ? '#cbd5e1' : '#334155',
@@ -683,9 +683,9 @@ const CompanyAdminModule = {
             : ['Active', 'Pending Approval', 'Inactive'],
           datasets: [{
             data: [activeCount, pendingStatusCount, inactiveCount],
-            backgroundColor: ['#10b981', '#f59e0b', '#64748b'],
+            backgroundColor: ['#34d399', '#fbbf24', '#64748b'],
             borderWidth: 3,
-            borderColor: isDark ? '#0f172a' : '#ffffff',
+            borderColor: isDark ? '#0D203B' : '#ffffff',
             hoverOffset: 6
           }]
         },
@@ -750,9 +750,9 @@ const CompanyAdminModule = {
             {
               label: isHi ? 'सकल वेतन (Gross)' : 'Gross Salary',
               data: trendGross,
-              borderColor: '#10b981',
+              borderColor: '#34d399',
               borderWidth: 3,
-              pointBackgroundColor: '#10b981',
+              pointBackgroundColor: '#34d399',
               pointRadius: 4,
               pointHoverRadius: 6,
               backgroundColor: gAreaGross,
@@ -762,9 +762,9 @@ const CompanyAdminModule = {
             {
               label: isHi ? 'शुद्ध देय (Net)' : 'Net Payable',
               data: trendNet,
-              borderColor: '#f59e0b',
+              borderColor: '#38bdf8',
               borderWidth: 3,
-              pointBackgroundColor: '#f59e0b',
+              pointBackgroundColor: '#38bdf8',
               pointRadius: 4,
               pointHoverRadius: 6,
               backgroundColor: gAreaNet,
@@ -794,7 +794,7 @@ const CompanyAdminModule = {
             },
             y: {
               beginAtZero: true,
-              grid: { color: isDark ? 'rgba(51, 65, 85, 0.3)' : 'rgba(226, 232, 240, 0.6)' },
+              grid: { color: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(15, 23, 42, 0.08)' },
               ticks: { font: { size: 9, weight: 'bold' }, color: isDark ? '#cbd5e1' : '#334155', callback: (v) => '₹' + v.toLocaleString('en-IN') }
             }
           }
@@ -826,8 +826,8 @@ const CompanyAdminModule = {
       const isDark = document.documentElement.classList.contains('dark');
       
       const gAreaAtt = ctx.createLinearGradient(0, 0, 0, 200);
-      gAreaAtt.addColorStop(0, 'rgba(59, 130, 246, 0.4)');
-      gAreaAtt.addColorStop(1, 'rgba(59, 130, 246, 0.0)');
+      gAreaAtt.addColorStop(0, 'rgba(20, 125, 255, 0.35)');
+      gAreaAtt.addColorStop(1, 'rgba(20, 125, 255, 0.0)');
 
       this._charts.attendanceTrend = new Chart(atCtx, {
         type: 'line',
@@ -836,9 +836,9 @@ const CompanyAdminModule = {
           datasets: [{
             label: isHi ? 'उपस्थित मजदूर' : 'Present Workers',
             data: dailyPresentCounts,
-            borderColor: '#3b82f6',
+            borderColor: '#147dff',
             borderWidth: 3,
-            pointBackgroundColor: '#3b82f6',
+            pointBackgroundColor: '#38bdf8',
             pointRadius: 3,
             backgroundColor: gAreaAtt,
             fill: true,
@@ -865,7 +865,7 @@ const CompanyAdminModule = {
             },
             y: {
               beginAtZero: true,
-              grid: { color: isDark ? 'rgba(51, 65, 85, 0.3)' : 'rgba(226, 232, 240, 0.6)' },
+              grid: { color: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(15, 23, 42, 0.08)' },
               ticks: { precision: 0, font: { size: 9, weight: 'bold' }, color: isDark ? '#cbd5e1' : '#334155' }
             }
           }
@@ -893,7 +893,7 @@ const CompanyAdminModule = {
           datasets: [{
             label: isHi ? 'कर्मचारी संख्या' : 'Worker Count',
             data: deptCounts.length > 0 ? deptCounts : [activeWorkers.length],
-            backgroundColor: ['#14b8a6', '#f59e0b', '#8b5cf6', '#ec4899', '#3b82f6'],
+            backgroundColor: ['#147dff', '#38bdf8', '#34d399', '#fbbf24', '#8b5cf6'],
             borderRadius: 8,
             borderSkipped: false
           }]
@@ -911,7 +911,7 @@ const CompanyAdminModule = {
             },
             y: {
               beginAtZero: true,
-              grid: { color: isDark ? 'rgba(51, 65, 85, 0.3)' : 'rgba(226, 232, 240, 0.6)' },
+              grid: { color: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(15, 23, 42, 0.08)' },
               ticks: { precision: 0, font: { size: 10, weight: 'bold' }, color: isDark ? '#cbd5e1' : '#334155' }
             }
           }
@@ -920,10 +920,18 @@ const CompanyAdminModule = {
     }
   },
 
+  toggleWorkerAttendanceToday(workerId) {
+    this.cycleAttendanceStatus(workerId);
+  },
+
   cycleAttendanceStatus(workerId) {
     const currentUser = window.appStore.getCurrentUser();
     const companyId = currentUser ? currentUser.companyId : "RLV-POWER-8821";
-    const todayStr = new Date().toISOString().substring(0, 10);
+    const todayStr = window.TimeService ? window.TimeService.getTodayStr() : new Date().toISOString().substring(0, 10);
+    if (window.appStore.isMonthFinalized(companyId, todayStr.substring(0, 7))) {
+      alert("🔒 Current payroll month is finalized and locked. Cannot modify attendance.");
+      return;
+    }
     const existing = window.appStore.data.attendance.find(a => a.workerId === workerId && a.date === todayStr);
 
     if (!existing) {
@@ -1471,12 +1479,16 @@ const CompanyAdminModule = {
     `;
   },
 
-  executeDeleteWorker(workerId) {
+  async executeDeleteWorker(workerId) {
     const worker = window.appStore.data.workers.find(w => w.id === workerId);
-    window.appStore.deleteWorkerPermanently(workerId);
+    const res = await window.appStore.deleteWorkerPermanently(workerId);
     window.appController.closeModal();
-    if (worker) alert(`🗑️ Worker ${worker.fullName} deleted permanently after 2-Step Double Confirmation!`);
-    window.appController.renderCurrentView();
+    if (res && res.success) {
+      if (worker) alert(`🗑️ Worker ${worker.fullName} deleted permanently after 2-Step Double Confirmation!`);
+      window.appController.renderCurrentView();
+    } else {
+      alert(`❌ ${(res && res.error) || 'Failed to delete worker.'}`);
+    }
   },
 
   reactivateWorker(workerId) {
@@ -1485,11 +1497,15 @@ const CompanyAdminModule = {
     window.appController.renderCurrentView();
   },
 
-  promptResetPassword(workerId, workerName) {
-    const newPass = prompt(`Enter new password for ${workerName}:`, "password123");
-    if (newPass) {
-      window.appStore.resetWorkerPassword(workerId, newPass);
-      alert(`✅ Password updated for ${workerName}!\n\nNew Password: ${newPass}`);
+  async promptResetPassword(workerId, workerName) {
+    const newPass = prompt(`Enter new temporary password for ${workerName} (min 4 chars):`);
+    if (newPass && newPass.length >= 4) {
+      const res = await window.appStore.resetWorkerPassword(workerId, newPass);
+      if (res && res.success) {
+        alert(`✅ Password reset for ${workerName}. Worker will be prompted to change it on next login.`);
+      } else {
+        alert(`❌ ${(res && res.error) || 'Failed to reset password.'}`);
+      }
     }
   },
 
@@ -1600,23 +1616,78 @@ const CompanyAdminModule = {
     const company = window.appStore.data.companies.find(c => c.id === companyId) || window.appStore.data.companies[0];
     const workers = window.appStore.getCompanyWorkers(companyId, true);
     const yearMonth = window.appController.selectedMonth;
+    const isFinalized = window.appStore.isMonthFinalized(companyId, yearMonth);
+    const salaryRows = workers.map(w => {
+      const attLogs = window.appStore.getWorkerMonthlyAttendance(w.id, yearMonth);
+      const advLogs = window.appStore.getWorkerAdvancesForMonth(w.id, yearMonth);
+      return { w, sal: window.SalaryEngine.calculateMonthlySalary(w, company, attLogs, advLogs, yearMonth) };
+    });
 
     return `
       <div class="space-y-6">
-        <div class="glass-card-dark p-6 rounded-3xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div class="glass-card-dark card-3d p-5 sm:p-6 rounded-3xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <h2 class="text-2xl font-black text-amber-400 brand-font tracking-wide">${t('salaryCalculation')}</h2>
-            <p class="text-xs text-slate-300">Full Day = 1.0x Daily Wage | Half Day = 0.5x Daily Wage | Absent = ₹0</p>
+            <h2 class="text-xl sm:text-2xl font-black text-sky-400 brand-font tracking-wide">${t('salaryCalculation')}</h2>
+            <p class="text-xs text-slate-300 mt-1">Full Day = 1.0x | Half Day = 0.5x | Paid Holidays = 1.0x | Only APPROVED Advances Deducted</p>
           </div>
-          <div class="flex items-center gap-3">
-            <span class="text-xs text-slate-400 font-bold uppercase">Select Month:</span>
+          <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
+            <span class="text-xs text-slate-300 font-bold uppercase">Select Month:</span>
             <input type="month" value="${yearMonth}" onchange="appController.onMonthChange(this.value)" 
-                   class="px-3 py-1.5 bg-slate-800 border border-slate-700 text-white rounded-xl text-xs font-mono font-bold">
+                   class="px-3 py-2 bg-slate-900/80 border border-slate-700 text-white rounded-xl text-xs font-mono font-bold min-h-[40px]">
+            ${isFinalized ? `
+              <span class="px-3 py-2 bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 rounded-xl text-xs font-black">
+                <i class="fa-solid fa-lock"></i> ${t('monthClosedBadge')}
+              </span>
+            ` : `
+              <button onclick="CompanyAdminModule.finalizeSelectedMonth('${companyId}', '${yearMonth}')"
+                      class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white font-black rounded-xl text-xs shadow transition min-h-[40px]">
+                <i class="fa-solid fa-lock mr-1"></i> ${t('closeMonth')}
+              </button>
+            `}
           </div>
         </div>
 
-        <div class="glass-card p-6 rounded-3xl shadow-sm space-y-4">
-          <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-2xl">
+        <div class="glass-card card-3d p-4 sm:p-6 rounded-3xl shadow-sm space-y-4">
+          <!-- Mobile Salary Cards -->
+          <div class="mobile-only-view flex-col gap-3">
+            ${salaryRows.length === 0 ? `
+              <div class="text-center py-8 text-slate-400 font-bold text-xs">
+                No active workers registered in Worker Roster.
+              </div>
+            ` : salaryRows.map(({ w, sal }) => `
+              <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 shadow-sm space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="cursor-pointer" onclick="appController.navigate('worker-profile', '${w.id}')">
+                    <div class="font-extrabold text-sm text-slate-900 dark:text-white">${window.escapeHtml(w.fullName)}</div>
+                    <div class="text-[11px] text-slate-500 font-mono">${window.escapeHtml(w.workerId || w.id)} • Wage ₹${sal.dailyWage}</div>
+                  </div>
+                  <div class="text-right">
+                    <div class="text-[10px] uppercase font-bold text-slate-400">Net Salary</div>
+                    <div class="text-base font-black text-emerald-600 dark:text-emerald-400">₹${sal.netSalary.toLocaleString('en-IN')}</div>
+                  </div>
+                </div>
+                <div class="grid grid-cols-4 gap-1.5 text-center text-[11px]">
+                  <div class="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-bold">Full: ${sal.fullDaysCount}</div>
+                  <div class="p-1.5 rounded-lg bg-blue-500/10 text-blue-700 dark:text-blue-300 font-bold">Half: ${sal.halfDaysCount}</div>
+                  <div class="p-1.5 rounded-lg bg-rose-500/10 text-rose-700 dark:text-rose-300 font-bold">Abs: ${sal.absentDaysCount}</div>
+                  <div class="p-1.5 rounded-lg bg-amber-500/15 text-amber-800 dark:text-amber-300 font-bold">Pay: ${sal.payableDays}</div>
+                </div>
+                <div class="flex items-center justify-between text-xs pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <div class="space-x-2">
+                    <span class="text-slate-500">Gross: <strong class="text-slate-900 dark:text-white">₹${sal.totalGrossSalary.toLocaleString('en-IN')}</strong></span>
+                    <span class="text-rose-600 dark:text-rose-400 font-bold">Adv: -₹${sal.totalAdvancesDeducted.toLocaleString('en-IN')}</span>
+                  </div>
+                  <button onclick="appController.openPayslipModal('${w.id}')"
+                          class="px-3 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-black shadow transition inline-flex items-center gap-1.5 min-h-[40px]">
+                    <i class="fa-solid fa-file-invoice"></i> Slip
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Desktop Salary Table -->
+          <div class="desktop-only-view overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-2xl">
             <table class="w-full custom-table text-left min-w-[1100px] whitespace-nowrap">
               <thead>
                 <tr>
@@ -1635,22 +1706,18 @@ const CompanyAdminModule = {
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                ${workers.length === 0 ? `
+                ${salaryRows.length === 0 ? `
                   <tr>
                     <td colspan="12" class="text-center py-8 text-slate-400 font-bold text-xs">
                       No active workers registered in Worker Roster.
                     </td>
                   </tr>
-                ` : workers.map(w => {
-                  const attLogs = window.appStore.getWorkerMonthlyAttendance(w.id, yearMonth);
-                  const advLogs = window.appStore.getWorkerAdvancesForMonth(w.id, yearMonth);
-                  const sal = window.SalaryEngine.calculateMonthlySalary(w, company, attLogs, advLogs, yearMonth);
-
+                ` : salaryRows.map(({ w, sal }) => {
                   return `
                     <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
-                      <td class="py-3 px-4 font-bold text-slate-900 dark:text-white cursor-pointer hover:text-amber-500" onclick="appController.navigate('worker-profile', '${w.id}')">
-                        <div class="font-extrabold text-sm">${w.fullName}</div>
-                        <div class="text-[10px] text-slate-400 font-mono">${w.workerId || w.id}</div>
+                      <td class="py-3 px-4 font-bold text-slate-900 dark:text-white cursor-pointer hover:text-blue-500" onclick="appController.navigate('worker-profile', '${w.id}')">
+                        <div class="font-extrabold text-sm">${window.escapeHtml(w.fullName)}</div>
+                        <div class="text-[10px] text-slate-400 font-mono">${window.escapeHtml(w.workerId || w.id)}</div>
                       </td>
                       <td class="py-3 px-4 font-extrabold text-slate-800 dark:text-slate-200 text-xs">₹${sal.dailyWage}</td>
                       <td class="py-3 px-4 text-center">
@@ -1674,7 +1741,7 @@ const CompanyAdminModule = {
                       <td class="py-3 px-4 font-black text-emerald-600 dark:text-emerald-400 text-sm">₹${sal.netSalary.toLocaleString('en-IN')}</td>
                       <td class="py-3 px-4 text-center">
                         <button onclick="appController.openPayslipModal('${w.id}')" 
-                                class="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl text-xs font-black shadow transition flex items-center gap-1.5 mx-auto">
+                                class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-black shadow transition flex items-center gap-1.5 mx-auto">
                           <i class="fa-solid fa-file-invoice"></i> ${t('generatePayslip')}
                         </button>
                       </td>
@@ -1701,12 +1768,32 @@ const CompanyAdminModule = {
 
     return `
       <div class="space-y-6">
-        <div class="flex justify-between items-center">
-          <h2 class="text-2xl font-black text-slate-900 dark:text-white brand-font tracking-wide">${t('navAdvances')}</h2>
-          <button onclick="appController.openAddAdvanceModal()" class="px-4 py-2.5 bg-purple-600 hover:bg-purple-700 text-white font-black rounded-xl text-xs shadow-md">+ Grant Advance</button>
+        <div class="flex flex-wrap justify-between items-center gap-3">
+          <h2 class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white brand-font tracking-wide">${t('navAdvances')}</h2>
+          <button onclick="appController.openAddAdvanceModal()" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-black rounded-xl text-xs shadow-md min-h-[42px]">+ Grant Advance</button>
         </div>
-        <div class="glass-card p-6 rounded-3xl shadow-sm">
-          <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-2xl">
+        <div class="glass-card card-3d p-4 sm:p-6 rounded-3xl shadow-sm">
+          <!-- Mobile Advances Cards -->
+          <div class="mobile-only-view flex-col gap-3">
+            ${advances.length === 0 ? `
+              <div class="text-center py-8 text-slate-400 font-bold text-xs">No advance payments recorded.</div>
+            ` : advances.map(a => `
+              <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="font-bold text-sm text-slate-900 dark:text-white">${window.escapeHtml(a.workerName)}</div>
+                  <div class="font-black text-base text-blue-600 dark:text-sky-400">₹${Number(a.amount).toLocaleString('en-IN')}</div>
+                </div>
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-slate-500 font-mono">${window.escapeHtml(a.date)}</span>
+                  <span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 rounded-lg text-[10px] font-bold">APPROVED</span>
+                </div>
+                <div class="text-xs text-slate-600 dark:text-slate-300 break-words">${window.escapeHtml(a.reason || a.note || a.remarks || 'Advance')}</div>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Desktop Advances Table -->
+          <div class="desktop-only-view overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-2xl">
             <table class="w-full custom-table text-left min-w-[700px] whitespace-nowrap">
               <thead>
                 <tr>
@@ -1726,10 +1813,10 @@ const CompanyAdminModule = {
                   </tr>
                 ` : advances.map(a => `
                   <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
-                    <td class="py-3 px-4 font-bold text-slate-900 dark:text-white">${a.workerName}</td>
-                    <td class="py-3 px-4 font-black text-purple-600 dark:text-purple-400">₹${Number(a.amount).toLocaleString('en-IN')}</td>
-                    <td class="py-3 px-4 text-xs text-slate-500 font-mono">${a.date}</td>
-                    <td class="py-3 px-4 text-xs font-semibold text-slate-700 dark:text-slate-300 max-w-xs break-words">${a.reason || a.note || a.remarks || 'Advance'}</td>
+                    <td class="py-3 px-4 font-bold text-slate-900 dark:text-white">${window.escapeHtml(a.workerName)}</td>
+                    <td class="py-3 px-4 font-black text-blue-600 dark:text-sky-400">₹${Number(a.amount).toLocaleString('en-IN')}</td>
+                    <td class="py-3 px-4 text-xs text-slate-500 font-mono">${window.escapeHtml(a.date)}</td>
+                    <td class="py-3 px-4 text-xs font-semibold text-slate-700 dark:text-slate-300 max-w-xs break-words">${window.escapeHtml(a.reason || a.note || a.remarks || 'Advance')}</td>
                     <td class="py-3 px-4"><span class="px-2.5 py-1 bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 rounded-lg text-xs font-bold">APPROVED</span></td>
                   </tr>
                 `).join('')}
@@ -1825,7 +1912,13 @@ const CompanyAdminModule = {
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">GSTIN Number (Optional)</label>
-                <input type="text" id="brandGstin" value="${b.gstin || ''}" placeholder="e.g. 07AAACR8821F1Z5" class="w-full p-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-mono font-bold uppercase text-slate-900 dark:text-white">
+                <div class="flex gap-1.5">
+                  <input type="text" id="brandGstin" value="${b.gstin || ''}" placeholder="e.g. 06AALPY8502A2ZO"
+                         oninput="this.value = this.value.replace(/\s+/g, '').toUpperCase();"
+                         class="w-full p-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-mono font-bold uppercase text-slate-900 dark:text-white">
+                  <button type="button" onclick="CompanyAdminModule.verifySettingsGstin()" class="px-3 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-[11px] font-bold shrink-0">Verify</button>
+                </div>
+                <div id="brandGstinAlert" class="hidden text-[11px] mt-1 font-bold"></div>
               </div>
             </div>
 
@@ -1919,8 +2012,50 @@ const CompanyAdminModule = {
 
           <button onclick="CompanyAdminModule.saveCompanySettings()" class="w-full py-3.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-black rounded-xl text-xs shadow-md">Save Company Schedule & Settings</button>
         </div>
+
+        <!-- 3. ADMIN > SETTINGS > INTEGRATIONS SECTION -->
+        <div class="glass-card card-3d p-5 sm:p-6 rounded-3xl space-y-5 shadow-sm border border-slate-200 dark:border-cyan-400/20" id="settingsIntegrationsSection">
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b dark:border-slate-800 pb-3">
+            <div class="flex items-center gap-2">
+              <i class="fa-solid fa-plug-circle-check text-blue-600 dark:text-sky-400 text-lg"></i>
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900 dark:text-white brand-font">3. Integrations &amp; Connected Services</h3>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">WhatsApp Cloud API, Gmail OAuth 2.0 &amp; GST Billing. Credentials stay strictly server-side.</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="CompanyAdminModule.testIntegrationConnection('all')" class="px-3 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5">
+                <i class="fa-solid fa-stethoscope"></i> Test All
+              </button>
+              <button type="button" onclick="CompanyAdminModule.openGstBillingModal()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5">
+                <i class="fa-solid fa-file-invoice-dollar"></i> GST Billing
+              </button>
+            </div>
+          </div>
+
+          <div id="apiStatusGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs text-slate-500">Loading verified integration status from server...</div>
+          </div>
+
+          <div class="flex justify-end">
+            <button type="button" onclick="appController.navigate('api-status')" class="text-xs font-bold text-blue-600 dark:text-sky-400 hover:underline flex items-center gap-1">
+              Open Full Integrations &amp; Logs Console <i class="fa-solid fa-arrow-right text-[10px]"></i>
+            </button>
+          </div>
+        </div>
       </div>
     `;
+  },
+
+  async finalizeSelectedMonth(companyId, yearMonth) {
+    if (!confirm(`Finalize and LOCK payroll for ${yearMonth}?\n\nOnce finalized, attendance, advances, and salary figures for ${yearMonth} cannot be modified.`)) return;
+    const res = await window.appStore.finalizeMonth(companyId, yearMonth, { finalizedAt: new Date().toISOString() });
+    if (res && res.success) {
+      alert(`✅ ${res.message}`);
+      window.appController.renderCurrentView();
+    } else {
+      alert(`❌ ${(res && res.error) || 'Failed to finalize month.'}`);
+    }
   },
 
   approveOtRequest(otId, status) {
@@ -2035,9 +2170,50 @@ const CompanyAdminModule = {
     input.click();
   },
 
+  async verifySettingsGstin() {
+    const input = document.getElementById('brandGstin');
+    const alertEl = document.getElementById('brandGstinAlert');
+    if (!input || !alertEl) return;
+    const raw = input.value.replace(/\s+/g, '').toUpperCase();
+    input.value = raw;
+    const check = window.GSTVerificationService.validateDetailed(raw);
+    alertEl.classList.remove('hidden');
+    if (!check.valid) {
+      alertEl.className = 'text-[11px] mt-1 font-bold text-rose-600 dark:text-rose-400';
+      alertEl.innerText = `⚠️ ${check.error}`;
+      return;
+    }
+    alertEl.className = 'text-[11px] mt-1 font-bold text-blue-600 dark:text-sky-400';
+    alertEl.innerText = `Checking ${check.gstin} (${check.stateName}) with backend GST API...`;
+    const res = await window.GSTVerificationService.verifyGSTIN(check.gstin);
+    if (res && res.verified) {
+      alertEl.className = 'text-[11px] mt-1 font-bold text-emerald-600 dark:text-emerald-400';
+      alertEl.innerText = `✓ Verified (${check.stateCode} ${check.stateName}): ${(res.data && res.data.legalName) || check.gstin}`;
+    } else {
+      alertEl.className = 'text-[11px] mt-1 font-bold text-amber-600 dark:text-amber-300';
+      alertEl.innerText = `Format/Checksum OK (${check.stateCode} ${check.stateName}, PAN ${check.pan}). Live lookup: ${(res && res.error) || 'Unavailable'}`;
+    }
+  },
+
   saveBrandingOnly() {
     const currentUser = window.appStore.getCurrentUser();
     if (!currentUser || !currentUser.companyId) return;
+
+    const existing = window.appStore.getCompanyBranding(currentUser.companyId) || {};
+    const gstinRaw = document.getElementById('brandGstin').value.replace(/\s+/g, '').toUpperCase();
+    if (gstinRaw && gstinRaw !== (existing.gstin || '').toUpperCase()) {
+      const check = window.GSTVerificationService.validateDetailed(gstinRaw);
+      if (!check.valid) {
+        const alertEl = document.getElementById('brandGstinAlert');
+        if (alertEl) {
+          alertEl.classList.remove('hidden');
+          alertEl.className = 'text-[11px] mt-1 font-bold text-rose-600 dark:text-rose-400';
+          alertEl.innerText = `⚠️ ${check.error}`;
+        }
+        alert(`⚠️ ${check.error}`);
+        return;
+      }
+    }
 
     window.appStore.saveCompanyBranding(currentUser.companyId, {
       name: document.getElementById('brandCompName').value,
@@ -2045,7 +2221,7 @@ const CompanyAdminModule = {
       address: document.getElementById('brandAddress').value,
       mobile: document.getElementById('brandMobile').value,
       email: document.getElementById('brandEmail').value,
-      gstin: document.getElementById('brandGstin').value,
+      gstin: gstinRaw || null,
       website: document.getElementById('brandWebsite').value,
       tagline: document.getElementById('brandTagline').value
     });
@@ -2086,36 +2262,69 @@ const CompanyAdminModule = {
     const company = window.appStore.data.companies.find(c => c.id === companyId) || window.appStore.data.companies[0];
     const activeWorkers = window.appStore.getCompanyWorkers(companyId, true);
     const currentMonthStr = window.TimeService ? window.TimeService.getCurrentYearMonth() : new Date().toISOString().substring(0, 7);
+    const selMonth = document.getElementById('payslipMonthSelect') ? document.getElementById('payslipMonthSelect').value : currentMonthStr;
+    const payslipRows = activeWorkers.map(w => ({
+      w,
+      sal: window.SalaryEngine.calculateSalaryForWorker(companyId, w.id, selMonth)
+    }));
 
     return `
       <div class="space-y-6">
         <!-- Header Card -->
-        <div class="glass-card card-3d p-6 rounded-3xl shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div class="glass-card card-3d p-5 sm:p-6 rounded-3xl shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
-            <div class="inline-flex items-center gap-2 px-3 py-1 bg-amber-500/20 border border-amber-500/30 rounded-full text-amber-500 text-xs font-bold mb-2">
-              <i class="fa-solid fa-building"></i> ${company.name} (${company.id})
+            <div class="inline-flex items-center gap-2 px-3 py-1 bg-blue-500/15 border border-blue-500/30 rounded-full text-blue-600 dark:text-sky-400 text-xs font-bold mb-2">
+              <i class="fa-solid fa-building"></i> ${window.escapeHtml(company.name)} (${window.escapeHtml(company.id)})
             </div>
             <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white brand-font tracking-wide">
               ${t('navSalaryPayslips')}
             </h2>
-            <p class="text-xs text-slate-500 mt-1">Select month and view or print corporate A4 salary slips for active company workers.</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Select month and view or print corporate A4 salary slips for active company workers.</p>
           </div>
-          <div class="flex items-center gap-3">
+          <div class="flex items-center gap-3 w-full sm:w-auto">
             <label class="text-xs font-extrabold text-slate-700 dark:text-slate-300 whitespace-nowrap">${t('selectMonth')}:</label>
-            <input type="month" id="payslipMonthSelect" value="${currentMonthStr}" onchange="window.appController.renderCurrentView()"
-                   class="px-3.5 py-2 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-bold focus:ring-2 focus:ring-amber-500 outline-none shadow-sm">
+            <input type="month" id="payslipMonthSelect" value="${selMonth}" onchange="window.appController.renderCurrentView()"
+                   class="px-3.5 py-2 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-bold focus:ring-2 focus:ring-blue-500 outline-none shadow-sm min-h-[42px]">
           </div>
         </div>
 
-        <!-- Worker Salary Slips Roster Table -->
-        <div class="glass-card card-3d p-6 rounded-3xl shadow-sm space-y-4">
+        <!-- Worker Salary Slips Roster Table & Mobile Cards -->
+        <div class="glass-card card-3d p-4 sm:p-6 rounded-3xl shadow-sm space-y-4">
           <div class="flex justify-between items-center">
             <h3 class="text-lg font-extrabold text-slate-900 dark:text-white brand-font flex items-center gap-2">
-              <i class="fa-solid fa-file-invoice-dollar text-amber-500"></i> Active Worker Slips (${activeWorkers.length})
+              <i class="fa-solid fa-file-invoice-dollar text-blue-500 dark:text-sky-400"></i> Active Worker Slips (${activeWorkers.length})
             </h3>
           </div>
 
-          <div class="overflow-x-auto w-full border border-slate-200 dark:border-slate-800 rounded-2xl">
+          <!-- Mobile Payslip Cards -->
+          <div class="mobile-only-view flex-col gap-3">
+            ${payslipRows.length === 0 ? `
+              <div class="py-8 text-center text-slate-400 font-bold text-xs">${t('noWorkersFound')}</div>
+            ` : payslipRows.map(({ w, sal }) => `
+              <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="font-extrabold text-sm text-slate-900 dark:text-white">${window.escapeHtml(w.fullName)}</div>
+                    <div class="text-[11px] font-mono text-slate-500">${window.escapeHtml(w.workerId || w.id)} • ${window.escapeHtml(w.jobRole || 'Worker')}</div>
+                  </div>
+                  <span class="px-2.5 py-1 bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-300 rounded-lg text-[11px] font-black">${sal.payableDays} Days</span>
+                </div>
+                <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <div>
+                    <div class="text-[10px] uppercase text-slate-400 font-bold">Net Salary</div>
+                    <div class="font-black text-base text-emerald-600 dark:text-emerald-400">₹${sal.netSalary.toLocaleString('en-IN')}</div>
+                  </div>
+                  <button onclick="CompanyAdminModule.openWorkerPayslip('${w.id}', document.getElementById('payslipMonthSelect') ? document.getElementById('payslipMonthSelect').value : null)"
+                          class="px-4 py-2.5 bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-500 hover:to-sky-400 text-white rounded-xl text-xs font-black shadow transition inline-flex items-center gap-1.5 min-h-[42px] active:scale-95">
+                    <i class="fa-solid fa-file-invoice"></i> ${t('viewSalarySlip')}
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Desktop Payslip Table -->
+          <div class="desktop-only-view overflow-x-auto w-full border border-slate-200 dark:border-slate-800 rounded-2xl">
             <table class="w-full custom-table text-left border-collapse min-w-[900px] whitespace-nowrap">
               <thead>
                 <tr class="text-[11px] font-black uppercase text-slate-500 bg-slate-100/70 dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-800 tracking-wider">
@@ -2130,37 +2339,33 @@ const CompanyAdminModule = {
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-                ${activeWorkers.length === 0 ? `
+                ${payslipRows.length === 0 ? `
                   <tr>
                     <td colspan="8" class="py-8 text-center text-slate-400 font-bold">
                       ${t('noWorkersFound')}
                     </td>
                   </tr>
-                ` : activeWorkers.map(w => {
-                  const selMonth = document.getElementById('payslipMonthSelect') ? document.getElementById('payslipMonthSelect').value : currentMonthStr;
-                  const sal = window.SalaryEngine.calculateSalaryForWorker(companyId, w.id, selMonth);
-                  return `
-                    <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-900/50 transition">
-                      <td class="py-3 px-4 font-bold text-slate-900 dark:text-white">
-                        <div class="font-extrabold">${w.fullName}</div>
-                      </td>
-                      <td class="py-3 px-4 font-mono font-bold text-slate-600 dark:text-slate-400">${w.workerId || w.id}</td>
-                      <td class="py-3 px-4 text-slate-700 dark:text-slate-300 font-medium">${w.jobRole || 'Worker'}</td>
-                      <td class="py-3 px-4 font-mono text-slate-600 dark:text-slate-400">${w.mobile || w.mobileNumber}</td>
-                      <td class="py-3 px-4 font-bold text-slate-900 dark:text-white">₹${w.dailyWage}</td>
-                      <td class="py-3 px-4">
-                        <span class="px-2.5 py-1 bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-300 rounded-lg text-[11px] font-black">${sal.payableDays} Days</span>
-                      </td>
-                      <td class="py-3 px-4 font-black text-emerald-600 dark:text-emerald-400">₹${sal.netSalary.toLocaleString('en-IN')}</td>
-                      <td class="py-3 px-4 text-center">
-                        <button onclick="CompanyAdminModule.openWorkerPayslip('${w.id}', document.getElementById('payslipMonthSelect') ? document.getElementById('payslipMonthSelect').value : null)"
-                                class="px-3.5 py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 rounded-xl text-xs font-black shadow transition inline-flex items-center gap-1.5 active:scale-95">
-                          <i class="fa-solid fa-file-invoice"></i> ${t('viewSalarySlip')}
-                        </button>
-                      </td>
-                    </tr>
-                  `;
-                }).join('')}
+                ` : payslipRows.map(({ w, sal }) => `
+                  <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-900/50 transition">
+                    <td class="py-3 px-4 font-bold text-slate-900 dark:text-white">
+                      <div class="font-extrabold">${window.escapeHtml(w.fullName)}</div>
+                    </td>
+                    <td class="py-3 px-4 font-mono font-bold text-slate-600 dark:text-slate-400">${window.escapeHtml(w.workerId || w.id)}</td>
+                    <td class="py-3 px-4 text-slate-700 dark:text-slate-300 font-medium">${window.escapeHtml(w.jobRole || 'Worker')}</td>
+                    <td class="py-3 px-4 font-mono text-slate-600 dark:text-slate-400">${window.escapeHtml(w.mobile || w.mobileNumber)}</td>
+                    <td class="py-3 px-4 font-bold text-slate-900 dark:text-white">₹${w.dailyWage}</td>
+                    <td class="py-3 px-4">
+                      <span class="px-2.5 py-1 bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-300 rounded-lg text-[11px] font-black">${sal.payableDays} Days</span>
+                    </td>
+                    <td class="py-3 px-4 font-black text-emerald-600 dark:text-emerald-400">₹${sal.netSalary.toLocaleString('en-IN')}</td>
+                    <td class="py-3 px-4 text-center">
+                      <button onclick="CompanyAdminModule.openWorkerPayslip('${w.id}', document.getElementById('payslipMonthSelect') ? document.getElementById('payslipMonthSelect').value : null)"
+                              class="px-3.5 py-2 bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-500 hover:to-sky-400 text-white rounded-xl text-xs font-black shadow transition inline-flex items-center gap-1.5 active:scale-95">
+                        <i class="fa-solid fa-file-invoice"></i> ${t('viewSalarySlip')}
+                      </button>
+                    </td>
+                  </tr>
+                `).join('')}
               </tbody>
             </table>
           </div>
@@ -2531,6 +2736,492 @@ const CompanyAdminModule = {
     window.appController.closeModal();
     alert("✅ Custom Paid Holiday added successfully!");
     window.appController.renderCurrentView();
+  },
+
+  _activeIntegrationLogTab: 'whatsapp',
+
+  renderApiStatusView() {
+    return `
+      <div class="max-w-5xl mx-auto space-y-6">
+        <div class="glass-card-dark card-3d p-5 sm:p-6 rounded-3xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border border-cyan-400/20">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-black text-white brand-font flex items-center gap-2">
+              <i class="fa-solid fa-plug-circle-check text-cyan-400"></i> Integrations &amp; Real API Console
+            </h2>
+            <p class="text-xs text-slate-300 mt-1">Server-verified status only. Integrations show CONNECTED only when server env credentials &amp; live tests pass.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="CompanyAdminModule.testIntegrationConnection('all')" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5">
+              <i class="fa-solid fa-stethoscope"></i> Test Connections
+            </button>
+            <button onclick="CompanyAdminModule.openGstBillingModal()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5">
+              <i class="fa-solid fa-file-invoice-dollar"></i> GST Billing &amp; Reports
+            </button>
+            <button onclick="CompanyAdminModule.fetchAndRenderApiStatus()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-400/25 rounded-xl text-xs font-bold flex items-center gap-1.5">
+              <i class="fa-solid fa-rotate"></i> Refresh
+            </button>
+          </div>
+        </div>
+
+        <div id="apiStatusGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="glass-card p-6 rounded-2xl text-xs text-slate-500">Loading verified integration status from server...</div>
+        </div>
+
+        <!-- INTEGRATION DISPATCH & DELIVERY LOGS -->
+        <div class="glass-card card-3d p-4 sm:p-6 rounded-3xl space-y-4">
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b dark:border-slate-800 pb-3">
+            <h3 class="text-base font-extrabold text-slate-900 dark:text-white brand-font flex items-center gap-2">
+              <i class="fa-solid fa-list-check text-blue-600 dark:text-sky-400"></i> Delivery History, API Logs &amp; Webhooks
+            </h3>
+            <div class="flex flex-wrap gap-1.5 text-xs">
+              <button onclick="CompanyAdminModule.switchIntegrationLogTab('whatsapp')" id="intLogTab-whatsapp" class="px-3 py-1.5 rounded-lg font-bold bg-blue-600 text-white">WhatsApp Logs</button>
+              <button onclick="CompanyAdminModule.switchIntegrationLogTab('email')" id="intLogTab-email" class="px-3 py-1.5 rounded-lg font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Email Logs</button>
+              <button onclick="CompanyAdminModule.switchIntegrationLogTab('api')" id="intLogTab-api" class="px-3 py-1.5 rounded-lg font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">API Logs</button>
+              <button onclick="CompanyAdminModule.switchIntegrationLogTab('webhooks')" id="intLogTab-webhooks" class="px-3 py-1.5 rounded-lg font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Webhooks</button>
+            </div>
+          </div>
+          <div id="integrationLogsContainer" class="text-xs text-slate-500">Loading logs...</div>
+        </div>
+      </div>
+    `;
+  },
+
+  switchIntegrationLogTab(tab) {
+    this._activeIntegrationLogTab = tab;
+    ['whatsapp', 'email', 'api', 'webhooks'].forEach(k => {
+      const btn = document.getElementById(`intLogTab-${k}`);
+      if (!btn) return;
+      btn.className = k === tab
+        ? 'px-3 py-1.5 rounded-lg font-bold bg-blue-600 text-white'
+        : 'px-3 py-1.5 rounded-lg font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300';
+    });
+    this.renderIntegrationLogsTable();
+  },
+
+  async fetchAndRenderApiStatus() {
+    const grid = document.getElementById('apiStatusGrid');
+    if (!grid) return;
+    try {
+      const resp = await fetch('/api/integrations/status', { credentials: 'same-origin' });
+      const data = await resp.json();
+      if (!resp.ok || !data.success) {
+        grid.innerHTML = `<div class="col-span-2 p-5 bg-rose-50 text-rose-700 rounded-2xl text-xs font-bold">${window.escapeHtml(data.error || 'Failed to load status')}</div>`;
+        return;
+      }
+      this._renderStatusCards(grid, data.integrations || {});
+
+      if (document.getElementById('integrationLogsContainer')) {
+        const logResp = await fetch('/api/integrations/logs', { credentials: 'same-origin' });
+        const logData = await logResp.json();
+        if (logResp.ok && logData.success) {
+          this._cachedIntegrationLogs = logData;
+          this.renderIntegrationLogsTable();
+        }
+      }
+    } catch (e) {
+      grid.innerHTML = `<div class="col-span-2 p-5 bg-rose-50 text-rose-700 rounded-2xl text-xs font-bold">Unable to contact backend server.</div>`;
+    }
+  },
+
+  _renderStatusCards(grid, integrations) {
+    const orderedKeys = ['whatsapp', 'gmail', 'gst', 'database', 'phoneOtp', 'emailOtp'];
+    const entries = orderedKeys.filter(k => integrations[k]).map(k => ({ key: k, ...integrations[k] }));
+    const labelMap = {
+      WHATSAPP_API: 'WhatsApp Business Cloud API',
+      GMAIL_API: 'Gmail API (Google OAuth 2.0)',
+      GST_API: 'GST Verification & Billing API',
+      DATABASE: 'Relational Database Engine',
+      PHONE_OTP: 'Phone SMS OTP Provider',
+      EMAIL_OTP: 'Email Verification Dispatch',
+    };
+
+    grid.innerHTML = entries.map(item => {
+      const st = item.status || 'NOT_CONFIGURED';
+      const badgeCls = st === 'CONNECTED'
+        ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700'
+        : (st === 'CONFIGURED' ? 'bg-blue-100 dark:bg-blue-950/70 text-blue-800 dark:text-blue-300 border-blue-300 dark:border-blue-700'
+        : (st === 'ERROR' ? 'bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-700' : 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700'));
+
+      let actionsHtml = '';
+      if (item.key === 'whatsapp') {
+        actionsHtml = `
+          <div class="flex flex-wrap gap-2 pt-2">
+            <button type="button" onclick="CompanyAdminModule.testIntegrationConnection('whatsapp')" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-[11px] font-bold">Test Connection</button>
+            <button type="button" onclick="CompanyAdminModule.openWhatsappTestModal()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-[11px] font-bold">Send Event / Test</button>
+          </div>`;
+      } else if (item.key === 'gmail') {
+        actionsHtml = `
+          <div class="flex flex-wrap gap-2 pt-2">
+            <button type="button" onclick="CompanyAdminModule.startGmailOAuth()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-[11px] font-bold">${item.oauthConnected ? 'Reconnect Gmail OAuth' : 'Connect Gmail (OAuth 2.0)'}</button>
+            <button type="button" onclick="CompanyAdminModule.testIntegrationConnection('gmail')" class="px-3 py-1.5 bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-xl text-[11px] font-bold">Test Connection</button>
+            ${item.oauthConnected ? `<button type="button" onclick="CompanyAdminModule.disconnectGmailOAuth()" class="px-3 py-1.5 bg-rose-600 text-white rounded-xl text-[11px] font-bold">Disconnect</button>` : ''}
+            <button type="button" onclick="CompanyAdminModule.openEmailTestModal()" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-[11px] font-bold">Send Test Email</button>
+          </div>`;
+      } else if (item.key === 'gst') {
+        actionsHtml = `
+          <div class="flex flex-wrap gap-2 pt-2">
+            <button type="button" onclick="CompanyAdminModule.testIntegrationConnection('gst')" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-[11px] font-bold">Test GST API</button>
+            <button type="button" onclick="CompanyAdminModule.openGstBillingModal()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-[11px] font-bold">Invoices &amp; Reports</button>
+          </div>`;
+      }
+
+      const missingList = Array.isArray(item.missingEnvVars) && item.missingEnvVars.length
+        ? `<div class="text-[11px] text-amber-700 dark:text-amber-300 font-mono">Missing env: ${window.escapeHtml(item.missingEnvVars.join(', '))}</div>`
+        : '';
+
+      return `
+        <div class="glass-card card-3d p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2">
+          <div class="flex justify-between items-start gap-2">
+            <span class="text-sm font-black text-slate-900 dark:text-white">${window.escapeHtml(labelMap[item.service] || item.service)}</span>
+            <span class="px-2.5 py-0.5 rounded-lg text-[10px] font-black border shrink-0 ${badgeCls}">${window.escapeHtml(st)}</span>
+          </div>
+          <div class="text-xs text-slate-600 dark:text-slate-400">Provider: <strong class="text-slate-900 dark:text-slate-200">${window.escapeHtml(item.provider || 'None')}</strong></div>
+          ${item.connectedAccount ? `<div class="text-xs text-slate-600 dark:text-slate-400">Account: <strong class="text-blue-600 dark:text-sky-400">${window.escapeHtml(item.connectedAccount)}</strong></div>` : ''}
+          <div class="text-[11px] text-slate-500 font-mono">Last Verified: ${window.escapeHtml(item.lastVerifiedAt || 'Never')}</div>
+          ${item.lastTestedAt ? `<div class="text-[11px] text-slate-500 font-mono">Last Tested: ${window.escapeHtml(item.lastTestedAt)}</div>` : ''}
+          ${missingList}
+          ${item.lastError ? `<div class="p-2 bg-slate-100 dark:bg-slate-900 rounded-xl text-[11px] text-rose-600 dark:text-rose-400 font-medium break-words">${window.escapeHtml(item.lastError)}</div>` : ''}
+          ${actionsHtml}
+        </div>
+      `;
+    }).join('');
+  },
+
+  renderIntegrationLogsTable() {
+    const container = document.getElementById('integrationLogsContainer');
+    const data = this._cachedIntegrationLogs;
+    if (!container || !data) return;
+    const tab = this._activeIntegrationLogTab || 'whatsapp';
+
+    if (tab === 'whatsapp') {
+      const rows = data.whatsappMessages || [];
+      if (!rows.length) {
+        container.innerHTML = `<div class="py-6 text-center text-slate-400">No WhatsApp messages logged yet. Approved templates ready: ${(data.whatsappTemplates || []).length}.</div>`;
+        return;
+      }
+      container.innerHTML = `<div class="overflow-x-auto"><table class="w-full custom-table text-left"><thead><tr><th>Recipient</th><th>Event / Template</th><th>Status</th><th>Time</th><th>Action</th></tr></thead><tbody>
+        ${rows.map(r => `<tr>
+          <td class="font-mono">+91-${window.escapeHtml(r.recipient_mobile)}</td>
+          <td><div class="font-bold text-slate-900 dark:text-white">${window.escapeHtml(r.event_key || 'template')}</div><div class="text-[10px] font-mono text-slate-400">${window.escapeHtml(r.template_name)}</div></td>
+          <td><span class="px-2 py-0.5 rounded text-[10px] font-black bg-slate-100 dark:bg-slate-800">${window.escapeHtml(r.delivery_status)}</span>${r.last_error ? `<div class="text-[10px] text-rose-500 max-w-xs break-words">${window.escapeHtml(r.last_error)}</div>` : ''}</td>
+          <td class="font-mono text-[11px]">${window.escapeHtml(String(r.created_at || '').slice(0, 19))}</td>
+          <td><button onclick="CompanyAdminModule.retryWhatsappLog('${r.id}')" class="px-2.5 py-1 bg-blue-600 text-white rounded-lg text-[10px] font-bold">Retry</button></td>
+        </tr>`).join('')}
+      </tbody></table></div>`;
+    } else if (tab === 'email') {
+      const rows = data.emailLogs || [];
+      if (!rows.length) {
+        container.innerHTML = `<div class="py-6 text-center text-slate-400">No email dispatches recorded yet.</div>`;
+        return;
+      }
+      container.innerHTML = `<div class="overflow-x-auto"><table class="w-full custom-table text-left"><thead><tr><th>Recipient</th><th>Subject</th><th>Provider / Attachment</th><th>Status</th><th>Action</th></tr></thead><tbody>
+        ${rows.map(r => `<tr>
+          <td class="font-mono">${window.escapeHtml(r.recipient_email)}</td>
+          <td class="font-bold text-slate-900 dark:text-white">${window.escapeHtml(r.subject)}</td>
+          <td><div>${window.escapeHtml(r.provider)}</div>${r.attachment_name ? `<div class="text-[10px] text-sky-500 font-mono">PDF: ${window.escapeHtml(r.attachment_name)}</div>` : ''}</td>
+          <td><span class="px-2 py-0.5 rounded text-[10px] font-black bg-slate-100 dark:bg-slate-800">${window.escapeHtml(r.delivery_status)}</span>${r.last_error ? `<div class="text-[10px] text-rose-500 max-w-xs break-words">${window.escapeHtml(r.last_error)}</div>` : ''}</td>
+          <td><button onclick="CompanyAdminModule.retryEmailLog('${r.id}')" class="px-2.5 py-1 bg-blue-600 text-white rounded-lg text-[10px] font-bold">Retry</button></td>
+        </tr>`).join('')}
+      </tbody></table></div>`;
+    } else if (tab === 'api') {
+      const rows = data.apiLogs || [];
+      container.innerHTML = rows.length ? `<div class="overflow-x-auto"><table class="w-full custom-table text-left"><thead><tr><th>Service</th><th>Endpoint</th><th>HTTP</th><th>Latency</th><th>Status</th></tr></thead><tbody>
+        ${rows.map(r => `<tr>
+          <td><strong>${window.escapeHtml(r.service_name)}</strong> (${window.escapeHtml(r.provider_name)})</td>
+          <td class="font-mono text-[11px]">${window.escapeHtml(r.endpoint)}</td>
+          <td class="font-mono">${r.http_status}</td>
+          <td class="font-mono">${r.latency_ms}ms${r.retry_count ? ` (${r.retry_count} retries)` : ''}</td>
+          <td>${r.success ? '<span class="text-emerald-600 font-bold">OK</span>' : `<span class="text-rose-500">${window.escapeHtml(r.error_summary || 'FAIL')}</span>`}</td>
+        </tr>`).join('')}
+      </tbody></table></div>` : `<div class="py-6 text-center text-slate-400">No external API calls logged yet.</div>`;
+    } else {
+      const rows = data.webhookEvents || [];
+      container.innerHTML = rows.length ? `<div class="overflow-x-auto"><table class="w-full custom-table text-left"><thead><tr><th>Source</th><th>Type</th><th>Sig Valid</th><th>Summary</th><th>Time</th></tr></thead><tbody>
+        ${rows.map(r => `<tr>
+          <td>${window.escapeHtml(r.source)}</td>
+          <td class="font-mono">${window.escapeHtml(r.event_type)}</td>
+          <td>${r.signature_valid ? 'YES' : 'NO'}</td>
+          <td class="font-mono text-[11px]">${window.escapeHtml(r.summary_json)}</td>
+          <td class="font-mono text-[11px]">${window.escapeHtml(String(r.created_at || '').slice(0, 19))}</td>
+        </tr>`).join('')}
+      </tbody></table></div>` : `<div class="py-6 text-center text-slate-400">No WhatsApp webhook callbacks received yet.</div>`;
+    }
+  },
+
+  async testIntegrationConnection(service) {
+    let gstin = null;
+    if (service === 'gst') {
+      const comp = (window.appStore.data.companies || [])[0] || {};
+      gstin = prompt('Enter a 15-char GSTIN to test live GSP lookup (leave blank for auth/config check):', comp.gstin || '') || null;
+    }
+    try {
+      const resp = await fetch('/api/integrations/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ service, gstin }),
+      });
+      const data = await resp.json();
+      await this.fetchAndRenderApiStatus();
+      const summary = Object.entries(data.results || {}).map(([k, v]) => `${k.toUpperCase()}: ${v.status || (v.success ? 'CONNECTED' : 'ERROR')}${v.error ? ' — ' + v.error : ''}`).join('\n');
+      alert(summary || data.error || 'Test completed.');
+    } catch (e) {
+      alert('Unable to run integration connectivity test.');
+    }
+  },
+
+  async startGmailOAuth() {
+    try {
+      const resp = await fetch('/api/integrations/gmail/oauth/start', { credentials: 'same-origin' });
+      const data = await resp.json();
+      if (!resp.ok || !data.success || !data.authUrl) {
+        alert(data.error || 'Google OAuth credentials are not configured on the server.');
+        return;
+      }
+      window.location.href = data.authUrl;
+    } catch (e) {
+      alert('Failed to start Google OAuth flow.');
+    }
+  },
+
+  async disconnectGmailOAuth() {
+    if (!confirm('Disconnect the linked Gmail OAuth 2.0 account?')) return;
+    const resp = await fetch('/api/integrations/gmail/disconnect', { method: 'POST', credentials: 'same-origin', body: '{}' });
+    const data = await resp.json();
+    alert(data.message || data.error || 'Done');
+    this.fetchAndRenderApiStatus();
+  },
+
+  async retryWhatsappLog(logId) {
+    const resp = await fetch('/api/integrations/whatsapp/retry', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
+      body: JSON.stringify({ logId }),
+    });
+    const data = await resp.json();
+    alert(data.success ? 'WhatsApp template retried successfully.' : (data.error || 'Retry failed.'));
+    this.fetchAndRenderApiStatus();
+  },
+
+  async retryEmailLog(logId) {
+    const resp = await fetch('/api/integrations/gmail/retry', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
+      body: JSON.stringify({ logId }),
+    });
+    const data = await resp.json();
+    alert(data.success ? 'Email retried successfully.' : (data.error || 'Retry failed.'));
+    this.fetchAndRenderApiStatus();
+  },
+
+  openWhatsappTestModal() {
+    const content = document.getElementById('modalContent');
+    const modal = document.getElementById('modalOverlay');
+    if (!content || !modal) return;
+    content.innerHTML = `
+      <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 max-w-md mx-auto space-y-4 border border-slate-200 dark:border-slate-800">
+        <div class="flex justify-between items-center border-b dark:border-slate-800 pb-3">
+          <h3 class="text-base font-black text-slate-900 dark:text-white">Send WhatsApp Notification Event</h3>
+          <button onclick="appController.closeModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form onsubmit="CompanyAdminModule.submitWhatsappTestEvent(event)" class="space-y-3 text-xs">
+          <div>
+            <label class="block font-bold mb-1">10-Digit Mobile *</label>
+            <input type="tel" id="waTestMob" required value="7542810377" class="w-full p-2.5 bg-slate-50 dark:bg-slate-950 border rounded-xl font-mono">
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Notification Event *</label>
+            <select id="waTestEvent" class="w-full p-2.5 bg-slate-50 dark:bg-slate-950 border rounded-xl font-bold">
+              <option value="worker_registration">1. Worker Registration</option>
+              <option value="worker_attendance">2. Worker Attendance</option>
+              <option value="checkin_confirmation">3. Check-In Confirmation</option>
+              <option value="checkout_confirmation">4. Check-Out Confirmation</option>
+              <option value="leave_approval">5. Leave Approval</option>
+              <option value="salary_generated">6. Salary Generated</option>
+              <option value="salary_payment_confirmation">7. Salary Payment Confirmation</option>
+              <option value="salary_slip_notification">8. Salary Slip Notification</option>
+              <option value="advance_payment_confirmation">9. Advance Payment Confirmation</option>
+              <option value="project_notification">10. Project Notification</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Template Parameters (comma-separated)</label>
+            <input type="text" id="waTestParams" value="Ramesh Kumar,Today,Verified" class="w-full p-2.5 bg-slate-50 dark:bg-slate-950 border rounded-xl">
+          </div>
+          <button type="submit" class="w-full py-2.5 bg-emerald-600 text-white font-black rounded-xl">Dispatch via Meta Cloud API</button>
+        </form>
+      </div>`;
+    modal.classList.remove('hidden');
+  },
+
+  async submitWhatsappTestEvent(e) {
+    e.preventDefault();
+    const mobile = document.getElementById('waTestMob').value;
+    const eventKey = document.getElementById('waTestEvent').value;
+    const params = document.getElementById('waTestParams').value.split(',').map(s => s.trim()).filter(Boolean);
+    const resp = await fetch('/api/integrations/whatsapp/send-event', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
+      body: JSON.stringify({ mobile, eventKey, params }),
+    });
+    const data = await resp.json();
+    alert(data.success ? `Sent! Message ID: ${data.messageId}` : (data.error || 'Dispatch failed.'));
+    window.appController.closeModal();
+    this.fetchAndRenderApiStatus();
+  },
+
+  openEmailTestModal() {
+    const content = document.getElementById('modalContent');
+    const modal = document.getElementById('modalOverlay');
+    if (!content || !modal) return;
+    content.innerHTML = `
+      <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 max-w-md mx-auto space-y-4 border border-slate-200 dark:border-slate-800">
+        <div class="flex justify-between items-center border-b dark:border-slate-800 pb-3">
+          <h3 class="text-base font-black text-slate-900 dark:text-white">Send Branded Email via Gmail OAuth</h3>
+          <button onclick="appController.closeModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form onsubmit="CompanyAdminModule.submitEmailTest(event)" class="space-y-3 text-xs">
+          <div>
+            <label class="block font-bold mb-1">Recipient Email *</label>
+            <input type="email" id="gmTestEmail" required value="badalbhagat70@gmail.com" class="w-full p-2.5 bg-slate-50 dark:bg-slate-950 border rounded-xl">
+          </div>
+          <div>
+            <label class="block font-bold mb-1">HTML Template *</label>
+            <select id="gmTestTpl" class="w-full p-2.5 bg-slate-50 dark:bg-slate-950 border rounded-xl font-bold">
+              <option value="admin_notification">Admin Notification</option>
+              <option value="worker_welcome">Worker Welcome Email</option>
+              <option value="payment_confirmation">Payment Confirmation</option>
+              <option value="password_reset">Password Reset Alert</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Message / Title</label>
+            <input type="text" id="gmTestMsg" value="Phase 3 Gmail OAuth 2.0 integration verification." class="w-full p-2.5 bg-slate-50 dark:bg-slate-950 border rounded-xl">
+          </div>
+          <button type="submit" class="w-full py-2.5 bg-blue-600 text-white font-black rounded-xl">Send Email</button>
+        </form>
+      </div>`;
+    modal.classList.remove('hidden');
+  },
+
+  async submitEmailTest(e) {
+    e.preventDefault();
+    const toEmail = document.getElementById('gmTestEmail').value;
+    const templateType = document.getElementById('gmTestTpl').value;
+    const message = document.getElementById('gmTestMsg').value;
+    const resp = await fetch('/api/integrations/gmail/send', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
+      body: JSON.stringify({ toEmail, templateType, title: 'Thekedar Pro Verification', message }),
+    });
+    const data = await resp.json();
+    alert(data.success ? `Email sent via ${data.provider}!` : (data.error || 'Email failed.'));
+    window.appController.closeModal();
+    this.fetchAndRenderApiStatus();
+  },
+
+  async openGstBillingModal() {
+    const content = document.getElementById('modalContent');
+    const modal = document.getElementById('modalOverlay');
+    if (!content || !modal) return;
+    const resp = await fetch('/api/gst/invoices', { credentials: 'same-origin' });
+    const data = await resp.json();
+    const invs = data.invoices || [];
+    const rep = data.report || {};
+
+    content.innerHTML = `
+      <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 max-w-2xl mx-auto space-y-4 border border-slate-200 dark:border-slate-800">
+        <div class="flex justify-between items-center border-b dark:border-slate-800 pb-3">
+          <div>
+            <h3 class="text-lg font-black text-slate-900 dark:text-white">GST Tax Invoices &amp; Summary Report</h3>
+            <p class="text-[11px] text-slate-500">Taxable: ₹${(rep.totalTaxable || 0).toLocaleString('en-IN')} | CGST: ₹${rep.totalCgst || 0} | SGST: ₹${rep.totalSgst || 0} | IGST: ₹${rep.totalIgst || 0}</p>
+          </div>
+          <button onclick="appController.closeModal()" class="text-slate-400 hover:text-slate-700 text-lg"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <form onsubmit="CompanyAdminModule.submitCreateGstInvoice(event)" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-3 text-xs">
+          <div class="font-black text-slate-800 dark:text-white uppercase">Create New GST Tax Invoice</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input type="text" id="gstInvBuyerGstin" placeholder="Buyer GSTIN e.g. 06AALPY8502A2ZO (optional)"
+                   oninput="this.value = this.value.replace(/\s+/g, '').toUpperCase();"
+                   class="p-2.5 bg-white dark:bg-slate-900 border rounded-xl font-mono uppercase">
+            <input type="text" id="gstInvDesc" required placeholder="Work / Service Description *" value="Electrical & Contractor Manpower Supply" class="p-2.5 bg-white dark:bg-slate-900 border rounded-xl">
+          </div>
+          <div id="gstInvoiceAlert" class="hidden p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-[11px] font-bold"></div>
+          <div class="grid grid-cols-3 gap-2.5">
+            <input type="number" id="gstInvQty" required min="1" step="1" value="1" placeholder="Qty" class="p-2.5 bg-white dark:bg-slate-900 border rounded-xl">
+            <input type="number" id="gstInvRate" required min="0" step="0.01" value="50000" placeholder="Taxable Rate (₹)" class="p-2.5 bg-white dark:bg-slate-900 border rounded-xl">
+            <select id="gstInvTax" class="p-2.5 bg-white dark:bg-slate-900 border rounded-xl font-bold">
+              <option value="18" selected>GST 18%</option>
+              <option value="12">GST 12%</option>
+              <option value="5">GST 5%</option>
+              <option value="28">GST 28%</option>
+              <option value="0">GST 0%</option>
+            </select>
+          </div>
+          <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-black rounded-xl">Generate GST Invoice &amp; Calculate Tax</button>
+        </form>
+
+        <div class="space-y-2 max-h-60 overflow-y-auto text-xs">
+          ${invs.length === 0 ? `<div class="text-center py-4 text-slate-400">No GST invoices created yet.</div>` : invs.map(i => `
+            <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-wrap justify-between items-center gap-2">
+              <div>
+                <div class="font-extrabold text-slate-900 dark:text-white">${window.escapeHtml(i.invoiceNumber)} <span class="text-[10px] font-mono text-sky-500">(${window.escapeHtml(i.supplyType)})</span></div>
+                <div class="text-[11px] text-slate-500">Taxable ₹${i.taxableAmount} | Total ₹${i.totalAmount} | Status: <strong>${window.escapeHtml(i.paymentStatus)}</strong></div>
+              </div>
+              <div class="flex gap-1.5">
+                <a href="/api/gst/invoices/pdf?invoiceId=${encodeURIComponent(i.id)}" target="_blank" class="px-2.5 py-1.5 bg-blue-600 text-white rounded-lg font-bold">PDF</a>
+                ${i.paymentStatus !== 'PAID' ? `<button onclick="CompanyAdminModule.markGstInvoicePaid('${i.id}')" class="px-2.5 py-1.5 bg-emerald-600 text-white rounded-lg font-bold">Mark Paid</button>` : ''}
+              </div>
+            </div>`).join('')}
+        </div>
+      </div>`;
+    modal.classList.remove('hidden');
+  },
+
+  async submitCreateGstInvoice(e) {
+    e.preventDefault();
+    const errEl = document.getElementById('gstInvoiceAlert');
+    const showInvErr = (msg) => {
+      if (errEl) {
+        errEl.innerText = `⚠️ ${msg}`;
+        errEl.classList.remove('hidden');
+      } else {
+        alert(msg);
+      }
+    };
+    if (errEl) errEl.classList.add('hidden');
+
+    const buyerGstin = document.getElementById('gstInvBuyerGstin').value.replace(/\s+/g, '').toUpperCase();
+    if (buyerGstin) {
+      const check = window.GSTVerificationService.validateDetailed(buyerGstin);
+      if (!check.valid) {
+        showInvErr(check.error);
+        return;
+      }
+    }
+
+    const description = document.getElementById('gstInvDesc').value.trim();
+    const quantity = Number(document.getElementById('gstInvQty').value || 1);
+    const unitPrice = Number(document.getElementById('gstInvRate').value || 0);
+    const gstRate = Number(document.getElementById('gstInvTax').value || 18);
+
+    const resp = await fetch('/api/gst/invoices', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
+      body: JSON.stringify({ buyerGstin: buyerGstin || null, items: [{ description, quantity, unitPrice, gstRate }] }),
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.success) {
+      showInvErr(data.error || 'Failed to create GST invoice.');
+      return;
+    }
+    this.openGstBillingModal();
+  },
+
+  async markGstInvoicePaid(invoiceId) {
+    const resp = await fetch('/api/gst/invoices/pay', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
+      body: JSON.stringify({ invoiceId }),
+    });
+    const data = await resp.json();
+    if (!data.success) alert(data.error || 'Failed');
+    this.openGstBillingModal();
   }
 };
 

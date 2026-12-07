@@ -17,13 +17,18 @@ const PayslipRenderer = {
     // Fallback to company object fields if branding details not set
     const logoUrl = b.logoUrl || null;
     const stampUrl = b.stampUrl || null;
-    const compName = b.name || company.name || "COMPANY NAME";
-    const legalName = b.legalName || company.name || compName;
-    const address = b.address || company.address || "Registered Business Address";
-    const mobile = b.mobile || company.mobile || "N/A";
-    const email = b.email || company.email || "N/A";
-    const gstin = b.gstin || company.gstin || "";
-    const website = b.website || company.website || "";
+    const esc = window.escapeHtml || ((v) => String(v || ''));
+    const compName = esc(b.name || company.name || "COMPANY NAME");
+    const legalName = esc(b.legalName || company.name || compName);
+    const address = esc(b.address || company.address || "Registered Business Address");
+    const mobile = esc(b.mobile || company.mobile || "N/A");
+    const email = esc(b.email || company.email || "N/A");
+    const gstin = esc(b.gstin || company.gstin || "");
+    const website = esc(b.website || company.website || "");
+    const safeWorkerName = esc(worker.fullName);
+    const safeJobRole = esc(worker.jobRole || (isHi ? 'कर्मचारी' : 'Worker'));
+    const safeDept = esc(worker.department || (isHi ? 'सामान्य' : 'General'));
+    const safeOwner = esc(company.ownerName || b.name || company.name);
 
     const payslipNo = `PAY-${salaryData.monthYear.replace(/[^0-9]/g, '')}-${worker.workerId || worker.id}`;
     const issueDate = new Date().toLocaleDateString(isHi ? 'hi-IN' : 'en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -82,8 +87,8 @@ const PayslipRenderer = {
         <div class="mb-4 bg-slate-50 p-3 rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
           <div>
             <span class="text-[9px] font-extrabold uppercase text-slate-500 block mb-0.5">${isHi ? 'कर्मचारी का नाम' : 'Employee Name'}</span>
-            <span class="font-black text-slate-950 text-xs block">${worker.fullName}</span>
-            <span class="text-slate-600 font-medium text-[11px]">${worker.jobRole || (isHi ? 'कर्मचारी' : 'Worker')} (${worker.department || (isHi ? 'सामान्य' : 'General')})</span>
+            <span class="font-black text-slate-950 text-xs block">${safeWorkerName}</span>
+            <span class="text-slate-600 font-medium text-[11px]">${safeJobRole} (${safeDept})</span>
           </div>
 
           <div>
@@ -239,7 +244,7 @@ const PayslipRenderer = {
           <!-- WORKER SIGNATURE -->
           <div class="text-center space-y-0.5">
             <div class="h-12 border-b border-dashed border-slate-400 flex items-end justify-center pb-0.5">
-              <span class="font-semibold text-slate-800 italic text-[11px]">${worker.fullName}</span>
+              <span class="font-semibold text-slate-800 italic text-[11px]">${safeWorkerName}</span>
             </div>
             <p class="text-[11px] font-bold text-slate-700 uppercase">${t('workerSignature')}</p>
             <p class="text-[9px] text-slate-400">${isHi ? 'तिथि' : 'Date'}: _______________</p>
@@ -253,7 +258,7 @@ const PayslipRenderer = {
               </div>
             ` : ''}
             <div class="h-12 border-b border-dashed border-slate-400 flex items-end justify-center pb-0.5">
-              <span class="font-extrabold text-slate-900 uppercase brand-font text-sm tracking-wider">${company.ownerName || compName}</span>
+              <span class="font-extrabold text-slate-900 uppercase brand-font text-sm tracking-wider">${safeOwner}</span>
             </div>
             <p class="text-[11px] font-bold text-slate-900 uppercase">${t('contractorStampSignature')}</p>
             <p class="text-[9px] text-slate-500">${legalName}</p>

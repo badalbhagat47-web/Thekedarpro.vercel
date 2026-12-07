@@ -13,26 +13,26 @@ const AuthModule = {
         </div>
 
         <!-- MAIN DUAL-PANEL LOGIN CONTAINER CARD -->
-        <div class="max-w-xl mx-auto glass-card dark:glass-card-dark card-3d p-6 sm:p-8 rounded-3xl shadow-2xl space-y-6 border border-slate-200 dark:border-slate-800 transition-all">
+        <div class="max-w-xl mx-auto glass-card dark:glass-card-dark card-3d p-6 sm:p-8 rounded-3xl shadow-2xl space-y-6 border border-slate-200 dark:border-cyan-400/20 transition-all">
           
           <!-- TAB SWITCHER HEADER (COMPANY vs WORKER) -->
           <div class="p-1.5 bg-slate-100 dark:bg-slate-900/90 rounded-2xl flex items-center justify-between border border-slate-200 dark:border-slate-800 shadow-inner">
             <button type="button" onclick="AuthModule.switchTab('COMPANY')" id="tabBtnCompany"
-                    class="flex-1 py-3 px-4 rounded-xl text-xs sm:text-sm font-black transition-all duration-200 flex items-center justify-center gap-2 ${this.activeTab === 'COMPANY' ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-600/30 scale-[1.02] border border-emerald-400' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}">
+                    class="flex-1 py-3 px-4 rounded-xl text-xs sm:text-sm font-black transition-all duration-200 flex items-center justify-center gap-2 ${this.activeTab === 'COMPANY' ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/30 scale-[1.02] border border-cyan-400/50' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}">
               <i class="fa-solid fa-building text-base"></i>
               <span data-i18n="companyLoginTab">${t('companyLoginTab')}</span>
             </button>
             
             <button type="button" onclick="AuthModule.switchTab('WORKER')" id="tabBtnWorker"
                     class="flex-1 py-3 px-4 rounded-xl text-xs sm:text-sm font-black transition-all duration-200 flex items-center justify-center gap-2 ${this.activeTab === 'WORKER' ? 'bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/30 scale-[1.02] border border-amber-400' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}">
-              <i class="fa-solid fa-hard-hat text-base text-amber-500 dark:text-amber-400"></i>
+              <i class="fa-solid fa-hard-hat text-base ${this.activeTab === 'WORKER' ? 'text-slate-950' : 'text-amber-500 dark:text-amber-400'}"></i>
               <span data-i18n="workerLoginTab">${t('workerLoginTab')}</span>
             </button>
           </div>
 
           <!-- DYNAMIC PANEL TITLE & SUBTITLE -->
           <div class="space-y-1 text-center sm:text-left">
-            <div class="inline-flex items-center gap-2 px-3 py-1 ${this.activeTab === 'COMPANY' ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'} border rounded-full text-[11px] font-black uppercase tracking-wider mb-1">
+            <div class="inline-flex items-center gap-2 px-3 py-1 ${this.activeTab === 'COMPANY' ? 'bg-blue-500/10 text-blue-600 dark:text-sky-400 border-blue-500/25' : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'} border rounded-full text-[11px] font-black uppercase tracking-wider mb-1">
               <i class="fa-solid ${this.activeTab === 'COMPANY' ? 'fa-building-columns' : 'fa-id-card'}"></i>
               <span>${this.activeTab === 'COMPANY' ? 'Contractor Management Portal' : 'Worker Self-Service Portal'}</span>
             </div>
@@ -51,7 +51,7 @@ const AuthModule = {
                 ${this.activeTab === 'COMPANY' ? t('companyIdEmailMobileLabel') : t('workerIdMobileLabel')}
               </label>
               <div class="relative">
-                <i class="fa-solid ${this.activeTab === 'COMPANY' ? 'fa-building text-emerald-500' : 'fa-id-card text-amber-500'} absolute left-3.5 top-3.5 text-xs"></i>
+                <i class="fa-solid ${this.activeTab === 'COMPANY' ? 'fa-building text-blue-500 dark:text-sky-400' : 'fa-id-card text-amber-500'} absolute left-3.5 top-3.5 text-xs"></i>
                 <input type="text" id="loginIdentifier" required 
                        placeholder="${this.activeTab === 'COMPANY' ? 'rlv@powersolutions.com / 9876543210' : '9811122233 / EMP-101'}" 
                        class="w-full pl-9 pr-3 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-2xl text-xs font-bold text-slate-900 dark:text-white focus:outline-none transition">
@@ -81,7 +81,7 @@ const AuthModule = {
             <div id="loginErrorMsg" class="hidden p-3.5 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300 rounded-2xl text-xs font-bold space-y-1"></div>
 
             <button type="submit" 
-                    class="w-full py-3.5 ${this.activeTab === 'COMPANY' ? 'bg-emerald-600 text-white btn-3d-emerald' : 'bg-amber-500 text-slate-950 btn-3d-amber'} font-black text-sm rounded-2xl shadow-xl transition flex items-center justify-center gap-2">
+                    class="w-full py-3.5 ${this.activeTab === 'COMPANY' ? 'bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-500 hover:to-sky-400 text-white shadow-blue-600/30' : 'bg-amber-500 hover:bg-amber-400 text-slate-950 btn-3d-amber'} font-black text-sm rounded-2xl shadow-xl transition flex items-center justify-center gap-2 min-h-[46px]">
               <i class="fa-solid ${this.activeTab === 'COMPANY' ? 'fa-right-to-bracket' : 'fa-hard-hat'} text-base"></i> 
               <span data-i18n="${this.activeTab === 'COMPANY' ? 'logInToCompany' : 'logInToWorker'}">${this.activeTab === 'COMPANY' ? t('logInToCompany') : t('logInToWorker')}</span>
             </button>
@@ -92,7 +92,7 @@ const AuthModule = {
             <div class="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row justify-between items-center gap-3">
               <p class="text-xs text-slate-500 dark:text-slate-400 font-medium" data-i18n="newContractorRegistration">${t('newContractorRegistration')}</p>
               <button onclick="appController.openCompanyRegistrationModal()" 
-                      class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl text-xs shadow-md transition flex items-center gap-1.5" data-i18n="registerContractorCompany">
+                      class="px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-black rounded-xl text-xs shadow-md transition flex items-center gap-1.5 min-h-[42px]" data-i18n="registerContractorCompany">
                 <i class="fa-solid fa-building-circle-check"></i> ${t('registerContractorCompany')}
               </button>
             </div>
@@ -114,15 +114,26 @@ const AuthModule = {
     }
   },
 
-  handleLoginSubmit(e) {
+  async handleLoginSubmit(e) {
     e.preventDefault();
     const identifier = document.getElementById('loginIdentifier').value;
     const password = document.getElementById('loginPassword').value;
     const errEl = document.getElementById('loginErrorMsg');
+    const submitBtn = e.target.querySelector('button[type="submit"]');
+    const origHtml = submitBtn ? submitBtn.innerHTML : '';
 
     if (errEl) errEl.classList.add('hidden');
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Signing in...`;
+    }
 
-    const res = window.appStore.authenticate(identifier, password, this.activeTab);
+    const res = await window.appStore.authenticate(identifier, password, this.activeTab);
+
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = origHtml;
+    }
 
     if (!res.success) {
       if (errEl) {
@@ -145,10 +156,10 @@ const AuthModule = {
 
     if (res.user.role === 'SUPER_ADMIN') {
       window.appController.navigate('superadmin-dashboard');
-    } else if (res.user.role === 'COMPANY_ADMIN') {
-      window.appController.navigate('dashboard');
     } else if (res.user.role === 'WORKER') {
       window.appController.navigate('worker-dashboard');
+    } else {
+      window.appController.navigate('dashboard');
     }
   },
 
@@ -200,7 +211,7 @@ const AuthModule = {
     modal.classList.remove('hidden');
   },
 
-  submitFirstLoginReset(e, workerId) {
+  async submitFirstLoginReset(e, workerId) {
     e.preventDefault();
     const pass1 = document.getElementById('firstLoginNewPass').value;
     const pass2 = document.getElementById('firstLoginConfirmPass').value;
@@ -212,25 +223,17 @@ const AuthModule = {
       return;
     }
 
-    window.appStore.completeFirstLoginPasswordChange(workerId, pass1);
+    const res = await window.appStore.completeFirstLoginPasswordChange(workerId, pass1);
+    if (!res || !res.success) {
+      errEl.innerText = `❌ ${(res && res.error) || 'Failed to update password.'}`;
+      errEl.classList.remove('hidden');
+      return;
+    }
+
     window.appController.closeModal();
     alert("✅ New password saved successfully! You are now logged in.");
 
-    const worker = window.appStore.data.workers.find(w => w.id === workerId);
-    const comp = window.appStore.data.companies.find(c => c.id === worker.companyId);
-
-    window.appController.currentUser = {
-      role: 'WORKER',
-      companyId: worker.companyId,
-      companyName: comp ? comp.name : "Company",
-      workerId: worker.id,
-      employeeCode: worker.workerId || worker.id,
-      name: worker.fullName,
-      mobile: worker.mobile,
-      email: worker.email,
-      isFirstLogin: false
-    };
-
+    window.appController.currentUser = window.appStore.getCurrentUser();
     window.appController.renderHeader();
     window.appController.renderSidebar();
     window.appController.navigate('worker-dashboard');

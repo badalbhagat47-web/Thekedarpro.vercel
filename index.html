@@ -55,56 +55,64 @@
         </button>
 
         <!-- Official Responsive Thekedar Branding (Fixed Left Position) -->
-        <div class="flex items-center cursor-pointer shrink-0 min-w-max py-1" onclick="appController.navigate('dashboard')" title="Thekedar Home">
+        <div class="flex items-center gap-2 sm:gap-3 cursor-pointer shrink-0 min-w-0 py-1" onclick="appController.navigate('dashboard')" title="Thekedar Home">
           <!-- Desktop Full 3D Logo -->
-          <img src="brand/thekedar-logo.png" alt="Thekedar" class="hidden sm:block h-9 w-auto object-contain hover:opacity-90 transition filter drop-shadow-sm" onerror="this.onerror=null; this.src='public/brand/thekedar-logo.png';">
+          <img src="brand/thekedar-logo.png" alt="Thekedar" class="hidden sm:block h-8 lg:h-9 w-auto object-contain hover:opacity-90 transition filter drop-shadow-sm" onerror="this.onerror=null; this.src='public/brand/thekedar-logo.png';">
           <!-- Mobile 3D Icon Only -->
           <img src="brand/thekedar-icon.png" alt="Thekedar" class="block sm:hidden h-7 w-auto object-contain hover:opacity-90 transition filter drop-shadow-sm" onerror="this.onerror=null; this.src='public/brand/thekedar-icon.png';">
+          <div id="headerPageTitleWrap" class="hidden lg:flex items-center gap-2 pl-3 border-l border-cyan-400/20">
+            <span id="headerPageTitle" class="text-xs font-bold text-cyan-300 tracking-wide whitespace-nowrap">Dashboard</span>
+          </div>
         </div>
 
-        <!-- Right Action Controls (Fixed Right Alignment) -->
-        <div class="flex items-center space-x-1.5 sm:space-x-2.5 shrink-0 ml-auto justify-end">
-          <!-- Theme Switcher -->
-          <div class="relative inline-block text-left">
-            <button onclick="appController.toggleThemeDropdown()" id="themeBtn" title="Select Theme" 
-                    class="px-2.5 py-1.5 bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700/60 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 shadow-sm whitespace-nowrap">
-              <i id="themeIcon" class="fa-solid fa-sun text-xs text-amber-400"></i>
-              <span id="themeBtnText" class="hidden sm:inline">Light</span>
-            </button>
-            <div id="themeDropdownMenu" class="hidden absolute right-0 mt-2 w-32 bg-slate-900 border border-slate-700 rounded-xl shadow-xl z-50 text-xs py-1">
-              <button onclick="appController.setTheme('light')" class="w-full text-left px-3 py-2 text-slate-300 hover:bg-slate-800 flex items-center gap-2">
-                <i class="fa-solid fa-sun text-amber-400"></i> Light
-              </button>
-              <button onclick="appController.setTheme('dark')" class="w-full text-left px-3 py-2 text-slate-300 hover:bg-slate-800 flex items-center gap-2">
-                <i class="fa-solid fa-moon text-blue-400"></i> Dark
-              </button>
-            </div>
-          </div>
+        <!-- Global Quick Search (Desktop Authenticated >= lg) -->
+        <div id="headerSearchWrap" class="hidden">
+          <i class="fa-solid fa-magnifying-glass absolute left-3 text-slate-400 text-xs pointer-events-none"></i>
+          <input type="text" id="headerGlobalSearch" oninput="appController.handleGlobalSearch(this.value)"
+                 placeholder="Search workers / records..."
+                 class="w-full pl-8 pr-3 py-1.5 bg-slate-900/80 border border-cyan-400/20 rounded-xl text-xs text-slate-100 placeholder:text-slate-400 focus:border-blue-500">
+        </div>
+
+        <!-- Right Action Controls (Fixed Right Alignment, Responsive Fit) -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto justify-end">
+          <!-- Notifications Bell -->
+          <button id="headerNotificationBtn" onclick="appController.openNotificationsModal()" title="Notifications"
+                  class="hidden relative px-2 sm:px-2.5 py-1.5 bg-slate-900/80 hover:bg-slate-800 text-cyan-300 border border-cyan-400/20 rounded-lg text-xs font-semibold transition items-center gap-1.5">
+            <i class="fa-solid fa-bell text-xs"></i>
+            <span id="headerNotifBadge" class="hidden -top-1 -right-1 px-1.5 py-0.2 bg-amber-400 text-slate-950 rounded-full text-[9px] font-black">0</span>
+          </button>
+
+          <!-- Instant Theme Switcher (Dark Navy / Light) -->
+          <button onclick="appController.setTheme(appController.currentTheme === 'dark' ? 'light' : 'dark')" id="themeBtn" title="Toggle Dark / Light Theme"
+                  class="px-2 sm:px-2.5 py-1.5 bg-slate-900/80 hover:bg-slate-800 text-slate-100 border border-cyan-400/20 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 shadow-sm whitespace-nowrap">
+            <i id="themeIcon" class="fa-solid fa-sun text-xs text-amber-400"></i>
+            <span id="themeBtnText" class="hidden sm:inline">Light</span>
+          </button>
 
           <!-- Language Toggle Button -->
           <button onclick="i18n.setLang(i18n.currentLang === 'hi' ? 'en' : 'hi')" title="Switch Language" 
-                  class="px-2.5 py-1.5 bg-slate-800/80 hover:bg-slate-700 text-blue-400 border border-slate-700/60 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 shadow-sm whitespace-nowrap">
+                  class="px-2 sm:px-2.5 py-1.5 bg-slate-800/80 hover:bg-slate-700 text-blue-400 border border-slate-700/60 rounded-lg text-xs font-semibold transition flex items-center gap-1 shadow-sm whitespace-nowrap">
             <i class="fa-solid fa-globe text-xs"></i>
-            <span id="langBtnText">English</span>
+            <span id="langBtnText" class="text-[11px] sm:text-xs">English</span>
           </button>
 
-          <!-- Compact User Profile Badge -->
-          <div id="userHeaderBadge" class="hidden sm:flex items-center gap-2 bg-slate-800/80 border border-slate-700/60 px-3 py-1 rounded-lg text-xs whitespace-nowrap">
+          <!-- Compact User Profile Badge (XL Desktops) -->
+          <div id="userHeaderBadge" class="hidden">
             <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
-            <span id="headerUserName" class="font-bold text-slate-100">Bhagat Ji</span>
-            <span id="headerUserRole" class="bg-blue-600 text-white font-extrabold px-1.5 py-0.5 rounded text-[10px] uppercase tracking-wide">Super Admin</span>
+            <span id="headerUserName" class="font-bold text-slate-100 truncate">Bhagat Ji</span>
+            <span id="headerUserRole" class="bg-blue-600 text-white font-extrabold px-1.5 py-0.5 rounded text-[10px] uppercase tracking-wide shrink-0">Super Admin</span>
           </div>
 
           <!-- Login Button (Visible when logged out or on login screen) -->
           <button id="loginNavBtn" onclick="appController.navigate('login')" 
-                  class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold transition flex items-center gap-1.5 shadow-sm whitespace-nowrap">
+                  class="px-2.5 sm:px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold transition flex items-center gap-1.5 shadow-sm whitespace-nowrap">
             <i class="fa-solid fa-right-to-bracket text-xs"></i>
             <span id="loginNavText">Login</span>
           </button>
 
           <!-- Single Unified Header Logout Button -->
           <button id="logoutBtn" onclick="appController.logout()" title="Logout" 
-                  class="hidden px-2.5 sm:px-3 py-1.5 bg-rose-600/90 hover:bg-rose-600 text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm whitespace-nowrap">
+                  class="hidden px-2.5 sm:px-3 py-1.5 bg-rose-600/90 hover:bg-rose-600 text-white rounded-lg text-xs font-bold transition items-center gap-1.5 shadow-sm whitespace-nowrap">
             <i class="fa-solid fa-right-from-bracket text-xs"></i>
             <span id="logoutText" class="hidden sm:inline">Logout</span>
           </button>
@@ -118,7 +126,7 @@
        class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-40 hidden transition-opacity"></div>
 
   <aside id="mobileSidebarDrawer" 
-         class="fixed top-0 left-0 bottom-0 w-72 max-w-[85vw] bg-slate-900 border-r border-slate-800 text-slate-300 p-4 z-50 transform -translate-x-full transition-transform duration-300 ease-in-out flex flex-col justify-between overflow-y-auto max-h-screen">
+         class="fixed top-0 left-0 bottom-0 w-72 max-w-[85vw] bg-[#08172B] border-r border-cyan-400/20 text-slate-300 p-4 z-50 transform -translate-x-full transition-transform duration-300 ease-in-out flex flex-col justify-between overflow-y-auto max-h-screen">
     <div class="space-y-4">
       <div class="flex items-center justify-between pb-3 border-b border-slate-800">
         <div class="flex items-center gap-2">
@@ -135,9 +143,16 @@
       </div>
     </div>
 
-    <div class="pt-4 border-t border-slate-800 text-xs text-slate-500">
-      <div class="font-semibold text-slate-400">Thekedar Pro SaaS</div>
-      <div class="text-[10px]">Official Contractor Management</div>
+    <div class="pt-4 border-t border-slate-800 text-xs text-slate-500 space-y-3">
+      <button id="mobileDrawerLogoutBtn" onclick="appController.closeMobileSidebar(); appController.logout()"
+              class="hidden w-full py-2.5 px-3 bg-rose-600/90 hover:bg-rose-600 text-white rounded-xl text-xs font-bold items-center justify-center gap-2 transition shadow-sm">
+        <i class="fa-solid fa-right-from-bracket"></i>
+        <span>Logout</span>
+      </button>
+      <div>
+        <div class="font-semibold text-slate-400">Thekedar Pro SaaS</div>
+        <div class="text-[10px]">Official Contractor Management</div>
+      </div>
     </div>
   </aside>
 

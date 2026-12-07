@@ -7,15 +7,20 @@ cloudflared.exe
 
 # SQLite Database & Data files (local database, backed up to persistent volumes in production)
 *.db
+*.db.bak
+*.bak
 *.sqlite
 *.sqlite3
 attendance.db
+attendance_v6.db
+backups/
 
 # Environments & Dependencies
 node_modules/
 .env
 .env.local
 .env.*.local
+.session_secret
 __pycache__/
 *.pyc
 *.pyo

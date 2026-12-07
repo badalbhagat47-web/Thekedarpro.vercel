@@ -19,13 +19,13 @@ const WorkerDashboardModule = {
     const company = window.appStore.data.companies.find(c => c.id === worker.companyId) || window.appStore.data.companies[0];
     const s = company.settings || {};
 
-    const todayStr = new Date().toISOString().substring(0, 10);
+    const todayStr = window.TimeService ? window.TimeService.getTodayStr() : new Date().toISOString().substring(0, 10);
     const todayLog = window.appStore.data.attendance.find(a => a.workerId === worker.id && a.date === todayStr);
 
     const isCheckedIn = todayLog && todayLog.checkIn;
     const isCheckedOut = todayLog && todayLog.checkOut;
 
-    const selectedMonth = window.appController ? window.appController.selectedMonth : new Date().toISOString().substring(0, 7);
+    const selectedMonth = window.appController ? window.appController.selectedMonth : (window.TimeService ? window.TimeService.getCurrentYearMonth() : new Date().toISOString().substring(0, 7));
     const attLogs = window.appStore.getWorkerMonthlyAttendance(worker.id, selectedMonth);
     const advLogs = window.appStore.getWorkerAdvancesForMonth(worker.id, selectedMonth);
     const sal = window.SalaryEngine.calculateMonthlySalary(worker, company, attLogs, advLogs, selectedMonth);
@@ -75,8 +75,8 @@ const WorkerDashboardModule = {
     const halfDayStart = s.halfDayStart || "13:00";
     const closingTime = s.closingTime || s.fullDayEnd || "17:00";
 
-    const now = new Date();
-    const nowTimeStr = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false });
+    const now = window.TimeService ? window.TimeService.getNow() : new Date();
+    const nowTimeStr = window.TimeService ? window.TimeService.getCurrentTimeStr() : now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false });
 
     const isAfterHalfDay = nowTimeStr >= halfDayStart;
     const isPastClosing = nowTimeStr >= closingTime;
@@ -351,20 +351,49 @@ const WorkerDashboardModule = {
             <p class="text-xs text-slate-500">View daily punch details and calculated wages</p>
           </div>
 
-          <div class="flex items-center gap-2">
-            <label class="text-xs font-bold text-slate-500">Month:</label>
-            <input type="month" value="${selectedMonth}" onchange="appController.changeMonth(this.value)" 
-                   class="p-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-900 dark:text-white">
+          <div class="flex items-center gap-2 w-full sm:w-auto">
+            <label class="text-xs font-bold text-slate-500 dark:text-slate-400">Month:</label>
+            <input type="month" value="${selectedMonth}" onchange="appController.onMonthChange(this.value)" 
+                   class="p-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-900 dark:text-white min-h-[40px]">
           </div>
         </div>
 
-        <div class="flex gap-2 text-xs font-bold">
+        <div class="flex flex-wrap gap-2 text-xs font-bold">
           <span class="px-2.5 py-1 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 rounded-lg">Full Days: ${sal.fullDaysCount}</span>
           <span class="px-2.5 py-1 bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 rounded-lg">Half Days: ${sal.halfDaysCount}</span>
           <span class="px-2.5 py-1 bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 rounded-lg">Absent: ${sal.absentDaysCount}</span>
         </div>
 
-        <div class="overflow-x-auto">
+        <!-- Mobile Attendance Cards -->
+        <div class="mobile-only-view flex-col gap-3">
+          ${attLogs.length > 0 ? attLogs.map(log => {
+            let badge = `<span class="px-2.5 py-0.5 bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 rounded-md font-extrabold text-[11px]">FULL DAY</span>`;
+            let wage = `₹${sal.dailyWage}`;
+            if (log.status === 'HALF_DAY') {
+              badge = `<span class="px-2.5 py-0.5 bg-blue-100 dark:bg-blue-950/80 text-blue-800 dark:text-blue-300 rounded-md font-extrabold text-[11px]">HALF DAY</span>`;
+              wage = `₹${sal.halfDayWage}`;
+            } else if (log.status === 'ABSENT') {
+              badge = `<span class="px-2.5 py-0.5 bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300 rounded-md font-extrabold text-[11px]">ABSENT</span>`;
+              wage = `₹0`;
+            }
+            return `
+              <div class="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-mono text-xs font-extrabold text-slate-900 dark:text-white">${window.escapeHtml(log.date)}</span>
+                  ${badge}
+                </div>
+                <div class="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
+                  <span class="font-mono">In: ${window.escapeHtml(log.checkIn || '—')} • Out: ${window.escapeHtml(log.checkOut || '—')}</span>
+                  <span class="font-black text-slate-900 dark:text-white">${wage}</span>
+                </div>
+                ${log.workLocation ? `<div class="text-[11px] text-slate-500 dark:text-slate-400">📍 ${window.escapeHtml(log.workLocation)} ${log.workNote ? `(${window.escapeHtml(log.workNote)})` : ''}</div>` : ''}
+              </div>
+            `;
+          }).join('') : `<div class="text-xs text-slate-400 text-center py-4">No attendance logs recorded yet for ${sal.monthYear}</div>`}
+        </div>
+
+        <!-- Desktop Attendance Table -->
+        <div class="desktop-only-view overflow-x-auto">
           <table class="w-full custom-table text-left">
             <thead>
               <tr>
@@ -378,24 +407,24 @@ const WorkerDashboardModule = {
             </thead>
             <tbody>
               ${attLogs.length > 0 ? attLogs.map(log => {
-                let badge = `<span class="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 rounded-md font-extrabold text-xs">FULL DAY</span>`;
+                let badge = `<span class="px-2.5 py-0.5 bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 rounded-md font-extrabold text-xs">FULL DAY</span>`;
                 let wage = `₹${sal.dailyWage}`;
                 if (log.status === 'HALF_DAY') {
-                  badge = `<span class="px-2.5 py-0.5 bg-blue-100 text-blue-800 rounded-md font-extrabold text-xs">HALF DAY</span>`;
+                  badge = `<span class="px-2.5 py-0.5 bg-blue-100 dark:bg-blue-950/80 text-blue-800 dark:text-blue-300 rounded-md font-extrabold text-xs">HALF DAY</span>`;
                   wage = `₹${sal.halfDayWage}`;
                 } else if (log.status === 'ABSENT') {
-                  badge = `<span class="px-2.5 py-0.5 bg-rose-100 text-rose-800 rounded-md font-extrabold text-xs">ABSENT</span>`;
+                  badge = `<span class="px-2.5 py-0.5 bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300 rounded-md font-extrabold text-xs">ABSENT</span>`;
                   wage = `₹0`;
                 }
 
                 return `
                   <tr>
-                    <td class="font-mono text-xs font-bold text-slate-900 dark:text-white">${log.date}</td>
-                    <td class="font-mono text-xs text-slate-700 dark:text-slate-300">${log.checkIn || '—'}</td>
-                    <td class="font-mono text-xs text-slate-700 dark:text-slate-300">${log.checkOut || '—'}</td>
+                    <td class="font-mono text-xs font-bold text-slate-900 dark:text-white">${window.escapeHtml(log.date)}</td>
+                    <td class="font-mono text-xs text-slate-700 dark:text-slate-300">${window.escapeHtml(log.checkIn || '—')}</td>
+                    <td class="font-mono text-xs text-slate-700 dark:text-slate-300">${window.escapeHtml(log.checkOut || '—')}</td>
                     <td>${badge}</td>
                     <td class="font-black text-slate-900 dark:text-white">${wage}</td>
-                    <td class="text-xs text-slate-600 dark:text-slate-400 font-semibold">${log.workLocation ? `📍 ${log.workLocation} ${log.workNote ? `(${log.workNote})` : ''}` : '—'}</td>
+                    <td class="text-xs text-slate-600 dark:text-slate-400 font-semibold">${log.workLocation ? `📍 ${window.escapeHtml(log.workLocation)} ${log.workNote ? `(${window.escapeHtml(log.workNote)})` : ''}` : '—'}</td>
                   </tr>
                 `;
               }).join('') : `<tr><td colspan="6" class="text-xs text-slate-400 text-center py-4">No attendance logs recorded yet for ${sal.monthYear}</td></tr>`}
@@ -438,12 +467,12 @@ const WorkerDashboardModule = {
           </div>
         </div>
 
-        <div class="glass-card p-6 rounded-3xl shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div class="glass-card card-3d p-5 sm:p-6 rounded-3xl shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
-            <h3 class="text-lg font-extrabold text-slate-900 brand-font flex items-center gap-2">
-              <i class="fa-solid fa-file-invoice-dollar text-emerald-600"></i> Monthly Salary Slip (${selectedMonth})
+            <h3 class="text-lg font-extrabold text-slate-900 dark:text-white brand-font flex items-center gap-2">
+              <i class="fa-solid fa-file-invoice-dollar text-emerald-600 dark:text-emerald-400"></i> Monthly Salary Slip (${selectedMonth})
             </h3>
-            <p class="text-xs text-slate-500 mt-0.5">${sal.formulaExplanation}</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${sal.formulaExplanation}</p>
           </div>
 
           <button onclick="WorkerDashboardModule.openWorkerPayslipModal('${worker.id}')" 
@@ -457,11 +486,25 @@ const WorkerDashboardModule = {
 
   renderTabAdvances(advLogs, selectedMonth) {
     return `
-      <div class="glass-card p-6 rounded-3xl shadow-sm space-y-3">
-        <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
-          <i class="fa-solid fa-hand-holding-dollar text-purple-600"></i> My Advance Payments (${selectedMonth})
+      <div class="glass-card card-3d p-5 sm:p-6 rounded-3xl shadow-sm space-y-3">
+        <h3 class="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+          <i class="fa-solid fa-hand-holding-dollar text-blue-600 dark:text-sky-400"></i> My Advance Payments (${selectedMonth})
         </h3>
-        <div class="overflow-x-auto">
+        <!-- Mobile Advance Cards -->
+        <div class="mobile-only-view flex-col gap-3">
+          ${advLogs.length > 0 ? advLogs.map(a => `
+            <div class="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-xs text-slate-600 dark:text-slate-400">${window.escapeHtml(a.date)}</span>
+                <span class="font-black text-base text-blue-600 dark:text-sky-400">₹${Number(a.amount).toLocaleString('en-IN')}</span>
+              </div>
+              <div class="text-xs font-semibold text-slate-700 dark:text-slate-300 break-words">${window.escapeHtml(a.reason || a.note || a.remarks || 'Advance')}</div>
+              <span class="inline-block px-2 py-0.5 bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 rounded text-[10px] font-bold">DEDUCTED IN SALARY</span>
+            </div>
+          `).join('') : `<div class="text-xs text-slate-400 text-center py-3">No advances recorded for ${selectedMonth}</div>`}
+        </div>
+        <!-- Desktop Advance Table -->
+        <div class="desktop-only-view overflow-x-auto">
           <table class="w-full custom-table text-left">
             <thead>
               <tr>
@@ -474,10 +517,10 @@ const WorkerDashboardModule = {
             <tbody>
               ${advLogs.length > 0 ? advLogs.map(a => `
                 <tr>
-                  <td class="font-mono text-xs text-slate-600">${a.date}</td>
-                  <td class="font-black text-purple-700">₹${Number(a.amount).toLocaleString('en-IN')}</td>
-                  <td class="text-xs font-semibold text-slate-700 dark:text-slate-300 max-w-xs break-words">${a.reason || a.note || a.remarks || 'Advance'}</td>
-                  <td><span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded text-xs font-bold">DEDUCTED IN SALARY</span></td>
+                  <td class="font-mono text-xs text-slate-600 dark:text-slate-400">${window.escapeHtml(a.date)}</td>
+                  <td class="font-black text-blue-700 dark:text-sky-400">₹${Number(a.amount).toLocaleString('en-IN')}</td>
+                  <td class="text-xs font-semibold text-slate-700 dark:text-slate-300 max-w-xs break-words">${window.escapeHtml(a.reason || a.note || a.remarks || 'Advance')}</td>
+                  <td><span class="px-2 py-0.5 bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 rounded text-xs font-bold">DEDUCTED IN SALARY</span></td>
                 </tr>
               `).join('') : `<tr><td colspan="4" class="text-xs text-slate-400 text-center py-3">No advances recorded for ${selectedMonth}</td></tr>`}
             </tbody>
@@ -535,8 +578,6 @@ const WorkerDashboardModule = {
   otpSession: null,
 
   renderTabPassword(worker) {
-    const isStep2 = this.passwordStep === 2 && this.otpSession && this.otpSession.targetWorkerId === worker.id;
-
     return `
       <div class="glass-card card-3d p-6 rounded-3xl max-w-xl mx-auto space-y-6 shadow-xl border border-slate-200 dark:border-slate-800">
         <div class="flex items-center gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
@@ -544,156 +585,78 @@ const WorkerDashboardModule = {
             <i class="fa-solid fa-shield-halved"></i>
           </div>
           <div>
-            <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">Two-Step Password Security</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400">${isStep2 ? 'Step 2 of 2: Verify Security OTP & Enter New Password' : 'Step 1 of 2: Verify Current Password'}</p>
+            <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">Change Account Password</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Verified server-side with salted PBKDF2-SHA256 hashing</p>
           </div>
         </div>
 
         <div id="passSecurityMsg" class="hidden p-3.5 rounded-2xl text-xs font-bold"></div>
 
-        ${!isStep2 ? `
-          <!-- STEP 1: VERIFY CURRENT PASSWORD -->
-          <form onsubmit="WorkerDashboardModule.handleStep1CurrentPassVerify(event, '${worker.id}')" class="space-y-4">
-            <div>
-              <label class="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1.5 uppercase tracking-wider">
-                <i class="fa-solid fa-key text-amber-500"></i> Enter Current Password
-              </label>
-              <div class="relative">
-                <input type="password" id="workerCurrentPass" required placeholder="••••••••" 
-                       class="w-full p-3 pr-10 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-bold text-slate-900 dark:text-white focus:outline-none">
-                <button type="button" onclick="togglePasswordVisibility('workerCurrentPass', 'eyeIconWorkerCurrent')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs p-1 focus:outline-none" title="Show/Hide Password">
-                  <i id="eyeIconWorkerCurrent" class="fa-solid fa-eye"></i>
-                </button>
-              </div>
+        <form onsubmit="WorkerDashboardModule.handleDirectPasswordChange(event, '${worker.id}')" class="space-y-4">
+          <div>
+            <label class="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1.5 uppercase tracking-wider">Current Password</label>
+            <div class="relative">
+              <input type="password" id="workerCurrentPass" required placeholder="••••••••"
+                     class="w-full p-3 pr-10 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-bold text-slate-900 dark:text-white focus:outline-none">
+              <button type="button" onclick="togglePasswordVisibility('workerCurrentPass', 'eyeIconWorkerCurrent')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs p-1">
+                <i id="eyeIconWorkerCurrent" class="fa-solid fa-eye"></i>
+              </button>
             </div>
-
-            <button type="submit" class="w-full py-3.5 px-6 btn-3d-amber text-slate-950 font-black text-sm rounded-2xl flex items-center justify-center gap-2 shadow-lg">
-              <i class="fa-solid fa-paper-plane"></i>
-              <span>Verify & Generate Security OTP</span>
-            </button>
-          </form>
-        ` : `
-          <!-- STEP 2: OTP VERIFICATION & NEW PASSWORD -->
-          <div class="p-4 bg-amber-500/10 border-2 border-dashed border-amber-500/40 rounded-2xl space-y-2 text-center">
-            <span class="text-xs font-bold text-amber-600 dark:text-amber-400 block uppercase tracking-wider">
-              <i class="fa-solid fa-envelope-open-text text-amber-500"></i> Security Verification OTP Code
-            </span>
-            <div class="text-3xl font-black tracking-widest font-mono text-amber-600 dark:text-amber-400">
-              ${this.otpSession.code}
-            </div>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400">
-              Enter this demo verification OTP below along with your new password to confirm.
-            </p>
           </div>
 
-          <form onsubmit="WorkerDashboardModule.handleStep2SubmitNewPasswordWithOtp(event, '${worker.id}')" class="space-y-4">
-            <div>
-              <label class="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1.5 uppercase tracking-wider">
-                <i class="fa-solid fa-lock text-amber-500"></i> New Password
-              </label>
-              <div class="relative">
-                <input type="password" id="workerNewPass" required placeholder="At least 4 characters" 
-                       class="w-full p-3 pr-10 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-bold text-slate-900 dark:text-white focus:outline-none">
-                <button type="button" onclick="togglePasswordVisibility('workerNewPass', 'eyeIconWorkerNew')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs p-1 focus:outline-none" title="Show/Hide Password">
-                  <i id="eyeIconWorkerNew" class="fa-solid fa-eye"></i>
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1.5 uppercase tracking-wider">
-                <i class="fa-solid fa-lock text-emerald-500"></i> Confirm New Password
-              </label>
-              <div class="relative">
-                <input type="password" id="workerConfirmPass" required placeholder="Re-enter new password" 
-                       class="w-full p-3 pr-10 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-bold text-slate-900 dark:text-white focus:outline-none">
-                <button type="button" onclick="togglePasswordVisibility('workerConfirmPass', 'eyeIconWorkerConfirm')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs p-1 focus:outline-none" title="Show/Hide Password">
-                  <i id="eyeIconWorkerConfirm" class="fa-solid fa-eye"></i>
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1.5 uppercase tracking-wider">
-                <i class="fa-solid fa-shield-cat text-amber-500"></i> Enter 6-Digit OTP Code
-              </label>
-              <input type="text" id="workerOtpCode" required maxlength="6" placeholder="e.g. ${this.otpSession.code}" 
-                     class="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-base font-black tracking-widest text-center text-amber-600 dark:text-amber-400 focus:outline-none font-mono">
-            </div>
-
-            <div class="flex gap-3">
-              <button type="button" onclick="WorkerDashboardModule.cancelPasswordStep()" class="w-1/3 py-3 px-4 bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-extrabold text-xs rounded-2xl">
-                Cancel
-              </button>
-              <button type="submit" class="w-2/3 py-3.5 px-6 btn-3d-emerald text-white font-black text-sm rounded-2xl flex items-center justify-center gap-2 shadow-lg">
-                <i class="fa-solid fa-circle-check"></i>
-                <span>Confirm & Update Password</span>
+          <div>
+            <label class="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1.5 uppercase tracking-wider">New Password</label>
+            <div class="relative">
+              <input type="password" id="workerNewPass" required minlength="4" placeholder="At least 4 characters"
+                     class="w-full p-3 pr-10 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-bold text-slate-900 dark:text-white focus:outline-none">
+              <button type="button" onclick="togglePasswordVisibility('workerNewPass', 'eyeIconWorkerNew')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs p-1">
+                <i id="eyeIconWorkerNew" class="fa-solid fa-eye"></i>
               </button>
             </div>
-          </form>
-        `}
+          </div>
+
+          <div>
+            <label class="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1.5 uppercase tracking-wider">Confirm New Password</label>
+            <div class="relative">
+              <input type="password" id="workerConfirmPass" required minlength="4" placeholder="Re-enter new password"
+                     class="w-full p-3 pr-10 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-bold text-slate-900 dark:text-white focus:outline-none">
+              <button type="button" onclick="togglePasswordVisibility('workerConfirmPass', 'eyeIconWorkerConfirm')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs p-1">
+                <i id="eyeIconWorkerConfirm" class="fa-solid fa-eye"></i>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3.5 px-6 btn-3d-emerald text-white font-black text-sm rounded-2xl flex items-center justify-center gap-2 shadow-lg">
+            <i class="fa-solid fa-circle-check"></i> Update Password
+          </button>
+        </form>
       </div>
     `;
   },
 
-  handleStep1CurrentPassVerify(e, workerId) {
+  async handleDirectPasswordChange(e, workerId) {
     e.preventDefault();
     const currPass = document.getElementById('workerCurrentPass').value;
-    const worker = window.appStore.data.workers.find(w => w.id === workerId || w.workerId === workerId);
-    if (!worker) {
-      this.showPassMsg('❌ Worker profile not found.', 'error');
-      return;
-    }
-
-    if (worker.password && !window.appStore.verifyPassword(currPass, worker.password)) {
-      this.showPassMsg('❌ Incorrect Current Password. Password verification failed.', 'error');
-      return;
-    }
-
-    const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
-    this.otpSession = {
-      code: otpCode,
-      targetWorkerId: workerId,
-      expiresAt: Date.now() + 10 * 60 * 1000
-    };
-    this.passwordStep = 2;
-    window.appController.renderCurrentView();
-  },
-
-  handleStep2SubmitNewPasswordWithOtp(e, workerId) {
-    e.preventDefault();
     const newPass = document.getElementById('workerNewPass').value;
     const confirmPass = document.getElementById('workerConfirmPass').value;
-    const otpInput = document.getElementById('workerOtpCode').value.trim();
 
     if (!newPass || newPass.length < 4) {
       this.showPassMsg('❌ Password must be at least 4 characters long.', 'error');
       return;
     }
-
     if (newPass !== confirmPass) {
       this.showPassMsg('❌ New Password and Confirm Password do not match.', 'error');
       return;
     }
 
-    if (!this.otpSession || this.otpSession.targetWorkerId !== workerId) {
-      this.showPassMsg('❌ Security session expired. Please restart verification.', 'error');
-      return;
-    }
-
-    if (otpInput !== this.otpSession.code) {
-      this.showPassMsg('❌ Incorrect Security OTP Code. Please check the code above.', 'error');
-      return;
-    }
-
-    const res = window.appStore.resetWorkerPassword(workerId, newPass);
-    if (res.success) {
-      this.otpSession = null;
-      this.passwordStep = 1;
-      alert("✅ Password updated successfully! Please use your new password next time you log in.");
-      window.appController.renderCurrentView();
+    const res = await window.appStore.completeFirstLoginPasswordChange(workerId, newPass, currPass);
+    if (res && res.success) {
+      this.showPassMsg('✅ Password updated securely on server!', 'success');
+      document.getElementById('workerCurrentPass').value = '';
+      document.getElementById('workerNewPass').value = '';
+      document.getElementById('workerConfirmPass').value = '';
     } else {
-      this.showPassMsg(res.error || '❌ Failed to update password.', 'error');
+      this.showPassMsg(`❌ ${(res && res.error) || 'Failed to update password.'}`, 'error');
     }
   },
 
@@ -717,13 +680,12 @@ const WorkerDashboardModule = {
   },
 
   workerCheckIn(workerId, statusOverride) {
-    const todayStr = new Date().toISOString().substring(0, 10);
+    const todayStr = window.TimeService ? window.TimeService.getTodayStr() : new Date().toISOString().substring(0, 10);
     const worker = window.appStore.data.workers.find(w => w.id === workerId);
     const company = window.appStore.data.companies.find(c => c.id === worker.companyId);
     const s = company ? company.settings : {};
-    
-    const now = new Date();
-    const timeStr = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false });
+
+    const timeStr = window.TimeService ? window.TimeService.getCurrentTimeStr() : new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false });
 
     const locationInput = document.getElementById('punchLocation');
     const noteInput = document.getElementById('punchNote');
@@ -731,14 +693,13 @@ const WorkerDashboardModule = {
     const workLocation = locationInput ? locationInput.value : "Site Office";
     const workNote = noteInput ? noteInput.value : "Main Shift";
 
-    // AUTOMATIC FULL DAY VS HALF DAY RULE
     const halfDayStart = s.halfDayStart || "13:00";
     let status = statusOverride || "PRESENT";
     if (!statusOverride && timeStr >= halfDayStart) {
       status = "HALF_DAY";
     }
 
-    window.appStore.recordAttendance({
+    const res = window.appStore.recordAttendance({
       id: `ATT-${todayStr}-${workerId}`,
       companyId: worker.companyId,
       workerId: workerId,
@@ -746,10 +707,16 @@ const WorkerDashboardModule = {
       checkIn: timeStr,
       checkOut: null,
       otHours: 0,
+      ot_approved: false,
       status: status,
       workLocation: workLocation,
       workNote: workNote
     });
+
+    if (res && !res.success) {
+      alert(`🔒 ${res.error}`);
+      return;
+    }
 
     alert(`✅ Checked in at ${timeStr}!\nStatus: ${status === 'HALF_DAY' ? 'HALF DAY (After ' + halfDayStart + ' Cutoff)' : 'FULL DAY'}\nLocation: ${workLocation}`);
     window.appController.renderCurrentView();
@@ -757,15 +724,19 @@ const WorkerDashboardModule = {
 
   markAbsent(workerId) {
     if (!confirm("Are you sure you want to mark yourself ABSENT for today?")) return;
-    const todayStr = new Date().toISOString().substring(0, 10);
-    window.appStore.markWorkerAbsent(workerId, todayStr);
+    const todayStr = window.TimeService ? window.TimeService.getTodayStr() : new Date().toISOString().substring(0, 10);
+    const res = window.appStore.markWorkerAbsent(workerId, todayStr);
+    if (res && !res.success) {
+      alert(`🔒 ${res.error}`);
+      return;
+    }
     alert("❌ Today marked as ABSENT.");
     window.appController.renderCurrentView();
   },
 
   submitOtRequest(e, workerId) {
     e.preventDefault();
-    const todayStr = new Date().toISOString().substring(0, 10);
+    const todayStr = window.TimeService ? window.TimeService.getTodayStr() : new Date().toISOString().substring(0, 10);
     const startTime = document.getElementById('otStartTime').value;
     const endTime = document.getElementById('otEndTime').value;
     const otHours = document.getElementById('otHours').value;
@@ -776,36 +747,31 @@ const WorkerDashboardModule = {
     }
 
     const req = window.appStore.requestOvertime(workerId, todayStr, otHours, "Worker Applied OT", startTime, endTime);
+    if (req && req.success === false) {
+      alert(`🔒 ${req.error}`);
+      return;
+    }
     alert(`✅ Overtime application submitted!\nHours: ${otHours} hrs (${startTime} - ${endTime})\nStatus: PENDING ADMIN APPROVAL`);
     window.appController.renderCurrentView();
   },
 
   workerCheckOut(workerId) {
-    const todayStr = new Date().toISOString().substring(0, 10);
+    const todayStr = window.TimeService ? window.TimeService.getTodayStr() : new Date().toISOString().substring(0, 10);
     const existing = window.appStore.data.attendance.find(a => a.workerId === workerId && a.date === todayStr);
     const worker = window.appStore.data.workers.find(w => w.id === workerId);
-    const company = window.appStore.data.companies.find(c => c.id === worker.companyId);
-    const s = company ? company.settings : {};
-
-    const now = new Date();
-    const timeStr = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false });
-
-    let otHours = 0;
-    const otStartTime = s.otStartTime || "17:00";
-    const otStartHour = parseInt(otStartTime.split(':')[0], 10);
-    const currentHour = now.getHours();
-
-    if (currentHour > otStartHour) {
-      otHours = currentHour - otStartHour;
+    if (window.appStore.isMonthFinalized(worker.companyId, todayStr.substring(0, 7))) {
+      alert("🔒 This payroll month is finalized and locked.");
+      return;
     }
+    const timeStr = window.TimeService ? window.TimeService.getCurrentTimeStr() : new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false });
 
+    // Strict financial integrity: Check-out does NOT grant unapproved OT hours automatically
     if (existing) {
       existing.checkOut = timeStr;
-      existing.otHours = otHours;
       window.appStore.saveData();
     }
 
-    alert(`Checked out at ${timeStr}.${otHours > 0 ? ` Overtime recorded: ${otHours} hours!` : ''}`);
+    alert(`✅ Checked out at ${timeStr}. If you worked overtime, please submit an Overtime Request for admin approval.`);
     window.appController.renderCurrentView();
   },
 

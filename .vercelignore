@@ -1,0 +1,16 @@
+# Exclude private databases, backups, binaries, and secrets from Vercel deployments
+backups/
+*.db
+*.db.bak
+*.bak
+*.sqlite
+*.sqlite3
+*.exe
+css/cloudflared.exe
+.env
+.env.*
+.session_secret
+__pycache__/
+*.pyc
+ThekedarPro_Presentation.html
+ThekedarPro_Presentation.pdf
